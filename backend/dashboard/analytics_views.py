@@ -4,12 +4,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Count, Sum, Q
 from django.db.models.functions import TruncMonth
-from django.utils.decorators import method_decorator
-from django.views.decorators.cache import cache_page
 from bookings.models import Booking, PersonTypeChoices, BookingType
 from inventory.models import Club, Unit, Period
 
-@method_decorator(cache_page(120), name='dispatch')
 class AnalyticsDashboardView(TemplateView):
     template_name = "admin/analytics_dashboard.html"
     
@@ -21,15 +18,17 @@ class AnalyticsDashboardView(TemplateView):
         context['person_types'] = PersonTypeChoices.choices
         context['booking_types'] = BookingType.choices
         context['periods'] = Period.objects.all().order_by('start_date')
-        years = Booking.objects.dates('start_date', 'year')
-        context['years'] = sorted([d.year for d in years], reverse=True)
+        
+        years_start = [d.year for d in Booking.objects.dates('start_date', 'year')]
+        years_record = [d.year for d in Booking.objects.filter(record_date__isnull=False).dates('record_date', 'year')]
+        context['years'] = sorted(list(set(years_start + years_record)), reverse=True)
         return context
 
-@method_decorator(cache_page(60), name='dispatch')
 class AnalyticsDataApiView(APIView):
     def get(self, request, *args, **kwargs):
         qs = Booking.objects.exclude(status='ملغي')
         
+        date_type = request.query_params.get('date_type', 'record_date')
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         year = request.query_params.get('year')
@@ -39,13 +38,28 @@ class AnalyticsDataApiView(APIView):
         person_type = request.query_params.get('person_type')
         booking_type = request.query_params.get('booking_type')
         period_id = request.query_params.get('period_id')
+        month = request.query_params.get('month')
         
-        if start_date:
-            qs = qs.filter(start_date__gte=start_date)
-        if end_date:
-            qs = qs.filter(start_date__lte=end_date)
-        if year and year != 'all':
-            qs = qs.filter(start_date__year=year)
+        # Apply date filters according to date_type
+        if date_type == 'record_date':
+            if start_date:
+                qs = qs.filter(record_date__date__gte=start_date)
+            if end_date:
+                qs = qs.filter(record_date__date__lte=end_date)
+            if year and year != 'all':
+                qs = qs.filter(record_date__year=year)
+            if month and month != 'all':
+                qs = qs.filter(record_date__month=month)
+        else:
+            if start_date:
+                qs = qs.filter(start_date__gte=start_date)
+            if end_date:
+                qs = qs.filter(start_date__lte=end_date)
+            if year and year != 'all':
+                qs = qs.filter(start_date__year=year)
+            if month and month != 'all':
+                qs = qs.filter(start_date__month=month)
+
         if club_id and club_id != 'all':
             qs = qs.filter(unit__floor__building__club_id=club_id)
         if classification_id and classification_id != 'all':
@@ -59,14 +73,10 @@ class AnalyticsDataApiView(APIView):
         if period_id and period_id != 'all':
             qs = qs.filter(period_id=period_id)
 
-        month = request.query_params.get('month')
-        if month and month != 'all':
-            qs = qs.filter(start_date__month=month)
-
         total_bookings = qs.filter(status__in=['مؤكد', 'مكتمل']).count()
         # Revenue should only count confirmed/completed bookings!
         total_revenue = qs.filter(status__in=['مؤكد', 'مكتمل']).aggregate(sum=Sum('total_price'))['sum'] or 0
-        total_paid_revenue = qs.filter(status='مؤكد').aggregate(sum=Sum('total_price'))['sum'] or 0
+        total_paid_revenue = qs.filter(status__in=['مؤكد', 'مكتمل']).aggregate(sum=Sum('total_price'))['sum'] or 0
 
         tree_data = list(qs.values('booking_type', 'status', 'person_type', 'army_region', 'pay_method', 'guest_id_no', 'guest_name', 'unit__allocation')
                            .annotate(count=Count('id'), rev=Sum('total_price')))
@@ -209,7 +219,9 @@ class AnalyticsDataApiView(APIView):
                           .annotate(rev=Sum('total_price'), count=Count('id'))
                           .order_by('-rev'))
         
-        trend = list(qs_confirmed.annotate(month=TruncMonth('start_date'))
+        trend_field = 'record_date' if date_type == 'record_date' else 'start_date'
+        trend = list(qs_confirmed.filter(**{f"{trend_field}__isnull": False})
+                       .annotate(month=TruncMonth(trend_field))
                        .values('month')
                        .annotate(rev=Sum('total_price'), count=Count('id'))
                        .order_by('month'))

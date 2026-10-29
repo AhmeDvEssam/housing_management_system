@@ -260,6 +260,13 @@
         <div class="filters-body" id="filters-body">
             <div class="filters-grid">
                 <div class="filter-group">
+                    <label><i class="fas fa-calendar-check" style="color:var(--primary-color);"></i> أساس التصفية التاريخية</label>
+                    <select id="date_type" style="border: 2px solid var(--primary-color);">
+                        <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
+                        <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
                     <label>السنة</label>
                     <select id="year">
                         <option value="all">الكل</option>
@@ -791,6 +798,7 @@
     }
 
     function clearFilters() {
+        document.getElementById('date_type').value = 'record_date';
         document.getElementById('year').value = 'all';
         document.getElementById('month').value = 'all';
         document.getElementById('start_date').value = '';
@@ -805,6 +813,7 @@
 
     function fetchData() {
         const params = new URLSearchParams({
+            date_type: document.getElementById('date_type').value,
             start_date: document.getElementById('start_date').value,
             end_date: document.getElementById('end_date').value,
             year: document.getElementById('year').value,
@@ -818,6 +827,7 @@
 
         treeContainer.innerHTML = '<div style="text-align:center; padding: 50px;"><i class="fas fa-spinner fa-spin fa-3x"></i><p>جاري تحميل البيانات...</p></div>';
 
+        params.append('_t', new Date().getTime());
         fetch(`/api/dashboard/analytics-data/?${params.toString()}`)
             .then(res => res.json())
             .then(data => {
