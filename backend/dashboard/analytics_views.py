@@ -3,7 +3,7 @@ from django.views.generic import TemplateView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Count, Sum, Q
-from django.db.models.functions import TruncMonth
+from django.db.models.functions import TruncMonth, TruncYear
 from bookings.models import Booking, PersonTypeChoices, BookingType
 from inventory.models import Club, Unit, Period
 
@@ -226,10 +226,37 @@ class AnalyticsDataApiView(APIView):
                        .annotate(rev=Sum('total_price'), count=Count('id'))
                        .order_by('month'))
 
+        # Multi-year comparison respecting filters
+        qs_yearly = Booking.objects.exclude(status='ملغي').filter(status__in=['مؤكد', 'مكتمل'])
+        if club_id and club_id != 'all':
+            qs_yearly = qs_yearly.filter(unit__floor__building__club_id=club_id)
+        if classification_id and classification_id != 'all':
+            qs_yearly = qs_yearly.filter(unit__classification=classification_id)
+        if person_type and person_type != 'all':
+            qs_yearly = qs_yearly.filter(person_type=person_type)
+        if booking_type and booking_type != 'all':
+            qs_yearly = qs_yearly.filter(booking_type=booking_type)
+
+        trend_year_raw = list(qs_yearly.filter(**{f"{trend_field}__isnull": False})
+                                .annotate(year_date=TruncYear(trend_field))
+                                .values('year_date')
+                                .annotate(rev=Sum('total_price'), count=Count('id'))
+                                .order_by('year_date'))
+        
+        trend_year = []
+        for r in trend_year_raw:
+            if r.get('year_date'):
+                trend_year.append({
+                    'year': r['year_date'].year,
+                    'rev': float(r['rev'] or 0),
+                    'count': r['count']
+                })
+
         return Response({
             'tree': tree,
             'charts': {
                 'club_distribution': club_rev,
-                'trend': trend
+                'trend': trend,
+                'trend_year': trend_year
             }
         })

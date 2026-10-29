@@ -1,445 +1,872 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
 
-{% block title %}لوحة التحليلات المتقدمة | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}لوحة التحليلات الذكية (Power BI) | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
 <link rel="stylesheet" href="{% static 'css/all.min.css' %}">
 <style>
-    /* CSS Variables for Theming */
     :root {
         --bg-main: #f8fafc;
         --card-bg: #ffffff;
-        --text-main: #1e293b;
+        --text-main: #0f172a;
         --text-muted: #64748b;
         --border-color: #e2e8f0;
         --primary-color: #0284c7;
-        --success-color: #16a34a;
-        --danger-color: #dc2626;
-        --warning-color: #d97706;
-        --accent-color: #4f46e5;
+        --primary-light: #e0f2fe;
+        --primary-dark: #0369a1;
+        --success-color: #10b981;
+        --success-light: #d1fae5;
+        --warning-color: #f59e0b;
+        --warning-light: #fef3c7;
+        --danger-color: #ef4444;
+        --danger-light: #fee2e2;
+        --accent-color: #6366f1;
+        --accent-light: #e0e7ff;
+        --pbi-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        --pbi-shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.1), 0 4px 8px -2px rgba(0, 0, 0, 0.05);
     }
+
     body.dark-mode {
-        --bg-main: #0f172a;
+        --bg-main: #0b1329;
         --card-bg: #1e293b;
         --text-main: #f8fafc;
         --text-muted: #94a3b8;
         --border-color: #334155;
         --primary-color: #38bdf8;
-        --success-color: #4ade80;
-        --danger-color: #f87171;
+        --primary-light: rgba(56, 189, 248, 0.15);
+        --primary-dark: #0284c7;
+        --success-color: #34d399;
+        --success-light: rgba(52, 211, 153, 0.15);
         --warning-color: #fbbf24;
+        --warning-light: rgba(251, 191, 36, 0.15);
+        --danger-color: #f87171;
+        --danger-light: rgba(248, 113, 113, 0.15);
         --accent-color: #818cf8;
+        --accent-light: rgba(129, 140, 248, 0.15);
+        --pbi-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        --pbi-shadow-lg: 0 12px 24px -4px rgba(0, 0, 0, 0.5);
     }
 
     body {
         background-color: var(--bg-main);
         color: var(--text-main);
         font-family: 'Tajawal', sans-serif;
+        margin: 0;
+        padding: 0;
     }
 
     .content-wrapper {
         background-color: var(--bg-main) !important;
-        transition: background-color 0.3s;
     }
-    
-    .analytics-container {
-        padding: 20px;
-        max-width: 1600px;
+
+    .pbi-container {
+        padding: 16px 24px;
+        max-width: 1750px;
         margin: 0 auto;
     }
 
-    .dashboard-header {
+    /* Top Command Header */
+    .pbi-topbar {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 12px;
+        background: var(--card-bg);
+        padding: 14px 20px;
+        border-radius: 14px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--pbi-shadow);
+        margin-bottom: 16px;
     }
 
-    .header-actions button {
+    .pbi-title-group h2 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--primary-color);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .pbi-title-group p {
+        margin: 3px 0 0 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .pbi-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .pbi-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
         background: var(--card-bg);
         border: 1px solid var(--border-color);
         color: var(--text-main);
-        padding: 8px 16px;
+        padding: 8px 14px;
         border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 700;
         cursor: pointer;
         transition: all 0.2s;
-        font-weight: bold;
     }
-    .header-actions button:hover {
+
+    .pbi-btn:hover {
         background: var(--border-color);
     }
-    
-    /* Tabs */
-    .tabs-nav {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
-        border-bottom: 2px solid var(--border-color);
-        padding-bottom: 10px;
+
+    .pbi-btn-primary {
+        background: var(--primary-color) !important;
+        color: white !important;
+        border-color: var(--primary-color) !important;
     }
-    .tabs-nav button {
-        padding: 10px 20px;
+
+    .pbi-btn-primary:hover {
+        background: var(--primary-dark) !important;
+    }
+
+    .pbi-btn-filter {
+        position: relative;
+        background: linear-gradient(135deg, #0284c7, #2563eb) !important;
+        color: white !important;
+        border: none !important;
+        box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+    }
+
+    .pbi-badge {
+        background: #ef4444;
+        color: white;
+        border-radius: 999px;
+        padding: 2px 7px;
+        font-size: 0.75rem;
+        font-weight: 800;
+    }
+
+    /* View Switcher */
+    .pbi-segmented {
+        display: inline-flex;
+        background: var(--bg-main);
+        padding: 3px;
+        border-radius: 9px;
+        border: 1px solid var(--border-color);
+    }
+
+    .pbi-segmented button {
         border: none;
         background: transparent;
         color: var(--text-muted);
-        font-size: 1.2rem;
-        font-weight: bold;
+        padding: 6px 14px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        border-radius: 7px;
         cursor: pointer;
-        border-radius: 8px 8px 0 0;
-        transition: all 0.3s;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
     }
-    .tabs-nav button.active {
-        color: var(--primary-color);
-        border-bottom: 4px solid var(--primary-color);
-    }
-    
-    .tab-content {
-        display: none;
-        animation: fadeIn 0.4s ease;
-    }
-    .tab-content.active {
-        display: block;
-    }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-    /* View Toggle inside Dashboard */
-    .view-toggle {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-    .view-toggle button {
-        flex: 1;
-        padding: 12px;
-        border: 2px solid var(--primary-color);
-        background: transparent;
-        color: var(--primary-color);
-        font-size: 1.1rem;
-        font-weight: bold;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.3s;
-    }
-    .view-toggle button.active {
+    .pbi-segmented button.active {
         background: var(--primary-color);
         color: white;
+        box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
     }
 
-    /* Filters (Collapsible) */
-    .filters-section {
+    /* Active Filter Ribbon */
+    .pbi-filter-ribbon {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
         background: var(--card-bg);
-        border-radius: 12px;
+        padding: 8px 16px;
+        border-radius: 10px;
         border: 1px solid var(--border-color);
-        margin-bottom: 20px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-bottom: 16px;
+        font-size: 0.85rem;
     }
-    .filters-header {
-        padding: 15px 20px;
+
+    .pbi-filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--primary-light);
+        color: var(--primary-dark);
+        border: 1px solid rgba(2, 132, 199, 0.2);
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+
+    .pbi-filter-chip i {
         cursor: pointer;
+        font-size: 0.75rem;
+        opacity: 0.7;
+    }
+    .pbi-filter-chip i:hover { opacity: 1; }
+
+    /* Top KPI Row (4 Cards) */
+    .pbi-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 1200px) {
+        .pbi-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 650px) {
+        .pbi-kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .pbi-kpi-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 16px 20px;
+        box-shadow: var(--pbi-shadow);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .pbi-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--pbi-shadow-lg);
+    }
+
+    .pbi-kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 4px;
+    }
+
+    .card-rev::before { background: linear-gradient(90deg, #10b981, #059669); }
+    .card-cnt::before { background: linear-gradient(90deg, #0284c7, #2563eb); }
+    .card-pay::before { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+    .card-club::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+
+    .pbi-kpi-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-weight: bold;
+        margin-bottom: 8px;
+    }
+
+    .pbi-kpi-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .pbi-kpi-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font-size: 1.1rem;
     }
-    .filters-body {
-        padding: 0 20px 20px 20px;
-        display: block;
-    }
-    .filters-body.collapsed {
-        display: none;
-    }
-    
-    .filters-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 15px;
-    }
-    .filter-group { display: flex; flex-direction: column; }
-    .filter-group label { font-weight: bold; margin-bottom: 5px; color: var(--text-muted); }
-    .filter-group select, .filter-group input {
-        padding: 8px; border-radius: 6px; border: 1px solid var(--border-color);
-        background: var(--bg-main); color: var(--text-main); font-weight: bold;
+
+    .card-rev .pbi-kpi-icon { background: var(--success-light); color: var(--success-color); }
+    .card-cnt .pbi-kpi-icon { background: var(--primary-light); color: var(--primary-color); }
+    .card-pay .pbi-kpi-icon { background: var(--accent-light); color: var(--accent-color); }
+    .card-club .pbi-kpi-icon { background: var(--warning-light); color: var(--warning-color); }
+
+    .pbi-kpi-value {
+        font-size: 1.85rem;
+        font-weight: 900;
+        line-height: 1.2;
+        margin-bottom: 4px;
+        font-family: 'Segoe UI', 'Tajawal', sans-serif;
     }
 
-    .main-grid {
-        display: grid;
-        grid-template-columns: 1fr 3fr;
-        gap: 20px;
+    .card-rev .pbi-kpi-value { color: var(--success-color); }
+    .card-cnt .pbi-kpi-value { color: var(--primary-color); }
+
+    .pbi-kpi-footer {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
     }
 
-    /* KPI Tree Styles */
-    .tree-card {
-        background: var(--card-bg);
-        border-radius: 12px;
-        padding: 20px;
+    /* Payments Mini Breakdown */
+    .pbi-pay-breakdown {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+    }
+
+    .pbi-pay-item {
+        flex: 1;
+        background: var(--bg-main);
+        padding: 5px 8px;
+        border-radius: 6px;
         border: 1px solid var(--border-color);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        
-        
+        text-align: center;
     }
-    .tree-node { margin-bottom: 8px; }
-    .tree-label {
-        display: flex; justify-content: space-between; align-items: center;
-        padding: 10px 15px; background: var(--bg-main); border: 1px solid var(--border-color);
-        border-radius: 8px; cursor: pointer; font-weight: bold; transition: background 0.2s;
-    }
-    .tree-label:hover { background: var(--border-color); }
-    .tree-label .badge {
-        background: var(--primary-color); color: #fff; padding: 4px 10px;
-        border-radius: 12px; font-size: 0.9em;
-    }
-    .tree-children {
-        padding-right: 20px; margin-top: 8px; display: none;
-        border-right: 2px dashed var(--border-color);
-    }
-    .tree-children.active { display: block; }
-    .leaf-node {
-        display: flex; justify-content: space-between; padding: 8px 15px;
-        color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: bold;
+    .pbi-pay-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; display: block; }
+    .pbi-pay-val { font-size: 0.85rem; font-weight: 800; color: var(--text-main); }
+
+    /* Pillars Breakdown (Replaces clunky right tree) */
+    .pbi-pillars-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
     }
 
-    /* Charts Area */
-    .charts-area { display: flex; flex-direction: column; gap: 20px; }
-    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-    .kpi-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-    
-    .kpi-box {
-        background: var(--card-bg); padding: 20px; border-radius: 12px;
-        border: 1px solid var(--border-color); text-align: center;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    @media (max-width: 1100px) {
+        .pbi-pillars-strip { grid-template-columns: repeat(2, 1fr); }
     }
-    .kpi-box h3 { color: var(--text-muted); font-size: 1rem; margin-bottom: 10px; }
-    .kpi-box .value { font-size: 1.8rem; font-weight: bold; color: var(--primary-color); }
+    @media (max-width: 600px) {
+        .pbi-pillars-strip { grid-template-columns: 1fr; }
+    }
 
-    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .chart-box {
-        background: var(--card-bg); padding: 20px; border-radius: 12px;
-        border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        min-height: 350px;
+    .pbi-pillar-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 12px 16px;
+        box-shadow: var(--pbi-shadow);
     }
-    .chart-box h4 {
-        margin-bottom: 15px; color: var(--text-main); font-weight: bold; text-align: center;
-        background: var(--bg-main); padding: 8px; border-radius: 8px;
+
+    .pillar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .pillar-title {
+        font-size: 0.88rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .pillar-badge {
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: white;
+    }
+
+    .pillar-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .pillar-tag {
+        background: var(--bg-main);
+        border: 1px solid var(--border-color);
+        padding: 3px 7px;
+        border-radius: 6px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        display: inline-flex;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    /* Tabs Layout */
+    .pbi-tabs-bar {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    .pbi-tab-btn {
+        background: transparent;
+        border: none;
+        padding: 10px 18px;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .pbi-tab-btn.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Visuals Grid (Full Width & Clean) */
+    .pbi-visuals-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    @media (max-width: 992px) {
+        .pbi-visuals-grid { grid-template-columns: 1fr; }
+    }
+
+    .pbi-chart-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: var(--pbi-shadow);
+        min-height: 360px;
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 8px;
+    }
+
+    .chart-header h4 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Draggable Power BI Filter Pane */
+    #filter-pane {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 380px;
+        max-width: calc(100vw - 40px);
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: var(--pbi-shadow-lg);
+        z-index: 10000;
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        backdrop-filter: blur(12px);
+    }
+
+    #filter-pane.open {
+        display: flex;
+        animation: paneSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes paneSlide {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .filter-pane-header {
+        background: linear-gradient(135deg, #0284c7, #1e40af);
+        color: white;
+        padding: 12px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: grab;
+        user-select: none;
+    }
+
+    .filter-pane-header:active {
+        cursor: grabbing;
+    }
+
+    .filter-drag-title {
+        font-weight: 800;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-close-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: white;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+    .filter-close-btn:hover { background: rgba(255, 255, 255, 0.4); }
+
+    .filter-pane-body {
+        padding: 16px;
+        overflow-y: auto;
+        max-height: 68vh;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .filter-section-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--primary-color);
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .filter-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .filter-field label {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text-muted);
+    }
+
+    .filter-field select, .filter-field input {
+        background: var(--bg-main);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .filter-field select:focus, .filter-field input:focus {
+        border-color: var(--primary-color);
+    }
+
+    .filter-pane-footer {
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 8px;
+        background: var(--bg-main);
+    }
+
+    .filter-pane-footer button {
+        flex: 1;
+        padding: 9px;
+        border-radius: 8px;
+        font-weight: 800;
+        font-size: 0.88rem;
+        cursor: pointer;
+        border: none;
+    }
+
+    .btn-apply-filters { background: var(--primary-color); color: white; }
+    .btn-apply-filters:hover { background: var(--primary-dark); }
+    .btn-reset-filters { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5 !important; }
+    .btn-reset-filters:hover { background: #fecaca; }
+
+    /* Granularity Bar for Temporal Tab */
+    .temporal-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        background: var(--card-bg);
+        padding: 12px 18px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        margin-bottom: 16px;
+        box-shadow: var(--pbi-shadow);
     }
 
     .fullscreen-mode {
-        position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999;
-        background: var(--bg-main);  padding: 20px;
+        position: fixed !important;
+        top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+        z-index: 99999 !important;
+        background: var(--bg-main) !important;
+        padding: 20px !important;
+        overflow-y: auto !important;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="analytics-container" id="analytics-container">
-    <div class="dashboard-header">
-        <h2>📊 المنظومة التحليلية الشاملة</h2>
-        <div class="header-actions">
-            <button onclick="toggleDarkMode()"><i class="fas fa-moon"></i> المظهر</button>
-            <button onclick="toggleFullScreen()"><i class="fas fa-expand"></i> ملء الشاشة</button>
-            <button onclick="fetchData()" style="background: var(--primary-color); color: white; border: none;">
-                <i class="fas fa-sync-alt"></i> تحديث البيانات
-            </button>
-        </div>
-    </div>
+<div class="pbi-container" id="analytics-container">
     
-    <!-- Tabs Navigation -->
-    <div class="tabs-nav">
-        <button class="active" onclick="switchMainTab('dashboard', this)"><i class="fas fa-chart-pie"></i> لوحة القيادة التفاعلية</button>
-        <button onclick="switchMainTab('temporal', this)"><i class="fas fa-history"></i> التحليل الزمني (مقارنات سنوية)</button>
+    <!-- Top Command Header -->
+    <div class="pbi-topbar">
+        <div class="pbi-title-group">
+            <h2><i class="fas fa-chart-line"></i> منصة التحليلات الذكية للأداء والإيرادات</h2>
+            <p>لوحة تفاعلية لإدارة الإيرادات، توزيع الحجوزات، والتحليل الزمني المالي والتشغيلي</p>
+        </div>
+
+        <div class="pbi-actions">
+            <!-- Filter Pane Button -->
+            <button class="pbi-btn pbi-btn-filter" id="btn-toggle-filters" onclick="toggleFilterPane()">
+                <i class="fas fa-sliders-h"></i> فلاتر البحث والتحكم
+                <span id="filter-badge" class="pbi-badge" style="display:none;">0</span>
+            </button>
+
+            <!-- Focus Segmented Toggle -->
+            <div class="pbi-segmented">
+                <button id="btn-count" class="active" onclick="setViewMode('count')">
+                    <i class="fas fa-users"></i> أعداد الحجوزات
+                </button>
+                <button id="btn-rev" onclick="setViewMode('rev')">
+                    <i class="fas fa-coins"></i> الإيرادات (ج.م)
+                </button>
+            </div>
+
+            <!-- Utilities -->
+            <button class="pbi-btn" onclick="toggleDarkMode()" title="تبديل المظهر الليلي/النهاري"><i class="fas fa-moon"></i></button>
+            <button class="pbi-btn" onclick="toggleFullScreen()" title="ملء الشاشة"><i class="fas fa-expand"></i></button>
+            <button class="pbi-btn pbi-btn-primary" onclick="fetchData()" title="تحديث لحظي"><i class="fas fa-sync-alt"></i> تحديث</button>
+        </div>
     </div>
 
-    <!-- Filters -->
-    <div class="filters-section">
-        <div class="filters-header" onclick="toggleFilters()">
-            <span><i class="fas fa-filter"></i> فلاتر البحث والتحكم</span>
-            <i class="fas fa-chevron-up" id="filters-chevron"></i>
+    <!-- Active Filters Ribbon -->
+    <div class="pbi-filter-ribbon" id="filter-ribbon">
+        <span style="color:var(--text-muted); font-weight:700;"><i class="fas fa-filter"></i> الفلاتر النشطة:</span>
+        <span id="ribbon-chips-container" style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+            <span style="color:var(--text-muted); font-style:italic;">كافة البيانات (بدون تصفية إضافية)</span>
+        </span>
+    </div>
+
+    <!-- Tabs Header -->
+    <div class="pbi-tabs-bar">
+        <button class="pbi-tab-btn active" onclick="switchMainTab('dashboard', this)">
+            <i class="fas fa-th-large"></i> لوحة القيادة الشاملة
+        </button>
+        <button class="pbi-tab-btn" onclick="switchMainTab('temporal', this)">
+            <i class="fas fa-calendar-alt"></i> التحليل والمقارنات الزمنية (سنوي / شهري)
+        </button>
+    </div>
+
+    <!-- TAB 1: Main Dashboard -->
+    <div id="tab-dashboard" class="tab-content active">
+        
+        <!-- Top KPIs 4-Card Row -->
+        <div class="pbi-kpi-grid">
+            <!-- 1. Revenue -->
+            <div class="pbi-kpi-card card-rev">
+                <div class="pbi-kpi-header">
+                    <span class="pbi-kpi-title">إجمالي الإيرادات المؤكدة</span>
+                    <div class="pbi-kpi-icon"><i class="fas fa-coins"></i></div>
+                </div>
+                <div class="pbi-kpi-value" id="kpi-total-paid-revenue">0 ج.م</div>
+                <div class="pbi-kpi-footer">
+                    <i class="fas fa-check-circle" style="color:var(--success-color);"></i>
+                    <span id="kpi-total-revenue-hint">العقود المحصلة والمسددة بالكامل</span>
+                </div>
+            </div>
+
+            <!-- 2. Bookings -->
+            <div class="pbi-kpi-card card-cnt">
+                <div class="pbi-kpi-header">
+                    <span class="pbi-kpi-title">إجمالي الحجوزات</span>
+                    <div class="pbi-kpi-icon"><i class="fas fa-bookmark"></i></div>
+                </div>
+                <div class="pbi-kpi-value" id="kpi-total-bookings">0</div>
+                <div class="pbi-kpi-footer">
+                    <i class="fas fa-calendar-check" style="color:var(--primary-color);"></i>
+                    <span>حجز مؤكد ومكتمل خلال الفترة</span>
+                </div>
+            </div>
+
+            <!-- 3. Payments Breakdown -->
+            <div class="pbi-kpi-card card-pay">
+                <div class="pbi-kpi-header">
+                    <span class="pbi-kpi-title">قنوات السداد والدفع</span>
+                    <div class="pbi-kpi-icon"><i class="fas fa-credit-card"></i></div>
+                </div>
+                <div class="pbi-pay-breakdown">
+                    <div class="pbi-pay-item">
+                        <span class="pbi-pay-label">💳 فيزا</span>
+                        <span class="pbi-pay-val" id="kpi-pay-visa">0</span>
+                    </div>
+                    <div class="pbi-pay-item">
+                        <span class="pbi-pay-label">🏦 بنكي</span>
+                        <span class="pbi-pay-val" id="kpi-pay-bank">0</span>
+                    </div>
+                    <div class="pbi-pay-item">
+                        <span class="pbi-pay-label">⏳ لم تسدد</span>
+                        <span class="pbi-pay-val" id="kpi-pay-unpaid" style="color:var(--danger-color);">0</span>
+                    </div>
+                </div>
+                <div class="pbi-kpi-footer" style="margin-top:6px;">
+                    <span>توزيع عمليات السداد الإلكتروني والبنكي</span>
+                </div>
+            </div>
+
+            <!-- 4. Top Club -->
+            <div class="pbi-kpi-card card-club">
+                <div class="pbi-kpi-header">
+                    <span class="pbi-kpi-title">النادي الأكثر نشاطاً</span>
+                    <div class="pbi-kpi-icon"><i class="fas fa-trophy"></i></div>
+                </div>
+                <div class="pbi-kpi-value" id="kpi-top-club" style="font-size:1.45rem; color:var(--warning-color);">-</div>
+                <div class="pbi-kpi-footer">
+                    <i class="fas fa-star" style="color:var(--warning-color);"></i>
+                    <span id="kpi-top-club-hint">النادي الأعلى تحقيقاً للنتائج</span>
+                </div>
+            </div>
         </div>
-        <div class="filters-body" id="filters-body">
-            <div class="filters-grid">
-                <div class="filter-group">
-                    <label><i class="fas fa-calendar-check" style="color:var(--primary-color);"></i> أساس التصفية التاريخية</label>
-                    <select id="date_type" style="border: 2px solid var(--primary-color);">
-                        <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
-                        <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
-                    </select>
+
+        <!-- Pillars Summary Strip (Replacing bulky right tree) -->
+        <div class="pbi-pillars-strip" id="pillars-container">
+            <!-- 1. Standard -->
+            <div class="pbi-pillar-card">
+                <div class="pillar-header">
+                    <span class="pillar-title" style="color:#0284c7;"><i class="fas fa-calendar-day"></i> الحجوزات العادية</span>
+                    <span class="pillar-badge" id="pill-standard-total" style="background:#0284c7;">0</span>
                 </div>
-                <div class="filter-group">
-                    <label>السنة</label>
-                    <select id="year">
-                        <option value="all">الكل</option>
-                        {% for y in years %}
-                        <option value="{{ y }}">{{ y }}</option>
-                        {% endfor %}
-                    </select>
+                <div class="pillar-tags">
+                    <span class="pillar-tag">مدني عام <b id="pill-std-civ">0</b></span>
+                    <span class="pillar-tag">عسكري <b id="pill-std-mil">0</b></span>
+                    <span class="pillar-tag">عائلي <b id="pill-std-fam">0</b></span>
+                    <span class="pillar-tag">شهداء <b id="pill-std-mar">0</b></span>
+                    <span class="pillar-tag">محاربين <b id="pill-std-vet">0</b></span>
                 </div>
-                <div class="filter-group">
-                    <label>الشهر</label>
-                    <select id="month">
-                        <option value="all">الكل</option>
-                        <option value="1">يناير</option>
-                        <option value="2">فبراير</option>
-                        <option value="3">مارس</option>
-                        <option value="4">أبريل</option>
-                        <option value="5">مايو</option>
-                        <option value="6">يونيو</option>
-                        <option value="7">يوليو</option>
-                        <option value="8">أغسطس</option>
-                        <option value="9">سبتمبر</option>
-                        <option value="10">أكتوبر</option>
-                        <option value="11">نوفمبر</option>
-                        <option value="12">ديسمبر</option>
-                    </select>
+            </div>
+
+            <!-- 2. Armies -->
+            <div class="pbi-pillar-card">
+                <div class="pillar-header">
+                    <span class="pillar-title" style="color:#10b981;"><i class="fas fa-shield-alt"></i> الجيوش والمناطق</span>
+                    <span class="pillar-badge" id="pill-armies-total" style="background:#10b981;">0</span>
                 </div>
-                <div class="filter-group">
-                    <label>من تاريخ</label>
-                    <input type="date" id="start_date">
+                <div class="pillar-tags" id="pill-armies-tags">
+                    <span class="pillar-tag">مخصصات الجيوش المسجلة</span>
                 </div>
-                <div class="filter-group">
-                    <label>إلى تاريخ</label>
-                    <input type="date" id="end_date">
+            </div>
+
+            <!-- 3. Lottery -->
+            <div class="pbi-pillar-card">
+                <div class="pillar-header">
+                    <span class="pillar-title" style="color:#f59e0b;"><i class="fas fa-dice"></i> حجوزات القرعة</span>
+                    <span class="pillar-badge" id="pill-lottery-total" style="background:#f59e0b;">0</span>
                 </div>
-                <div class="filter-group">
-                    <label>النادي</label>
-                    <select id="club_id">
-                        <option value="all">الكل</option>
-                        {% for c in clubs %}
-                        <option value="{{ c.id }}">{{ c.name }}</option>
-                        {% endfor %}
-                    </select>
+                <div class="pillar-tags">
+                    <span class="pillar-tag" style="border-color:#10b981; color:#10b981;">مؤكدة (مدفوعة) <b id="pill-lot-conf">0</b></span>
+                    <span class="pillar-tag" style="border-color:#ef4444; color:#ef4444;">غير مؤكدة <b id="pill-lot-unconf">0</b></span>
                 </div>
-                <div class="filter-group">
-                    <label>التصنيف</label>
-                    <select id="classification_id">
-                        <option value="all">الكل</option>
-                        {% for cls in classifications %}
-                        <option value="{{ cls }}">{{ cls }}</option>
-                        {% endfor %}
-                    </select>
+            </div>
+
+            <!-- 4. Allocations -->
+            <div class="pbi-pillar-card">
+                <div class="pillar-header">
+                    <span class="pillar-title" style="color:#8b5cf6;"><i class="fas fa-building"></i> المخصصات</span>
+                    <span class="pillar-badge" id="pill-alloc-total" style="background:#8b5cf6;">0</span>
                 </div>
-                <div class="filter-group">
-                    <label>نوع الحجز</label>
-                    <select id="booking_type">
-                        <option value="all">الكل</option>
-                        {% for k, v in booking_types %}
-                        <option value="{{ k }}">{{ v }}</option>
-                        {% endfor %}
-                    </select>
+                <div class="pillar-tags">
+                    <span class="pillar-tag">إداري <b id="pill-alloc-adm">0</b></span>
+                    <span class="pillar-tag">قائد <b id="pill-alloc-com">0</b></span>
+                    <span class="pillar-tag">شركات <b id="pill-alloc-corp">0</b></span>
+                    <span class="pillar-tag">دائم <b id="pill-alloc-perm">0</b></span>
                 </div>
-                <div class="filter-group">
-                    <label>نوع الشخص</label>
-                    <select id="person_type">
-                        <option value="all">الكل</option>
-                        {% for k, v in person_types %}
-                        <option value="{{ k }}">{{ v }}</option>
-                        {% endfor %}
-                    </select>
+            </div>
+        </div>
+
+        <!-- Main Visuals (Power BI 2x2 Layout) -->
+        <div class="pbi-visuals-grid">
+            <!-- 1. Clubs Distribution -->
+            <div class="pbi-chart-card">
+                <div class="chart-header">
+                    <h4 id="clubChartTitle"><i class="fas fa-hotel" style="color:var(--primary-color);"></i> توزيع الإيرادات على الأندية</h4>
                 </div>
-                <div class="filter-group">
-                    <label>الفوج / الأسبوع</label>
-                    <select id="period_id">
-                        <option value="all">الكل</option>
-                        {% for p in periods %}
-                        <option value="{{ p.id }}">{{ p.name }} ({{ p.start_date|date:"Y-m-d" }} إلى {{ p.end_date|date:"Y-m-d" }})</option>
-                        {% endfor %}
-                    </select>
+                <div id="clubRevenueChart"></div>
+            </div>
+
+            <!-- 2. Booking Types -->
+            <div class="pbi-chart-card">
+                <div class="chart-header">
+                    <h4 id="chartTitleMain"><i class="fas fa-pie-chart" style="color:var(--accent-color);"></i> هيكل الحجوزات (عادي / قرعة / جيوش / مخصصات)</h4>
                 </div>
-                <div class="filter-group" style="justify-content: flex-end;">
-                    <button onclick="clearFilters()" style="background: #f43f5e; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; height: 38px;">
-                        <i class="fas fa-times-circle"></i> إلغاء الفلاتر
+                <div id="bookingTypeChart"></div>
+            </div>
+
+            <!-- 3. Armies & Regions -->
+            <div class="pbi-chart-card">
+                <div class="chart-header">
+                    <h4><i class="fas fa-medal" style="color:#10b981;"></i> تفاصيل حجوزات الجيوش والمناطق</h4>
+                </div>
+                <div id="armyRegionChart"></div>
+            </div>
+
+            <!-- 4. Person Types -->
+            <div class="pbi-chart-card">
+                <div class="chart-header">
+                    <h4><i class="fas fa-user-friends" style="color:#ec4899;"></i> توزيع الفئات (عسكري / مدني / عائلي / شهداء)</h4>
+                </div>
+                <div id="personTypeChart"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TAB 2: Temporal Analysis (Drill Down by Year & Month) -->
+    <div id="tab-temporal" class="tab-content">
+        <div class="temporal-controls">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-weight:800; color:var(--text-main); font-size:1rem;">
+                    <i class="fas fa-history" style="color:var(--primary-color);"></i> منظور التحليل الزمني:
+                </span>
+                <div class="pbi-segmented">
+                    <button id="btn-gran-year" class="active" onclick="switchTemporalGranularity('year')">
+                        <i class="fas fa-chart-bar"></i> مقارنة سنوية (Bar Chart لكل سنة)
+                    </button>
+                    <button id="btn-gran-month" onclick="switchTemporalGranularity('month')">
+                        <i class="fas fa-calendar-alt"></i> اتجاه شهري (شهور السنة)
                     </button>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- TAB 1: Dashboard -->
-    <div id="tab-dashboard" class="tab-content active">
-        <div class="view-toggle">
-            <button id="btn-count" class="active" onclick="setViewMode('count')"><i class="fas fa-users"></i> تركيز على أعداد الحجوزات</button>
-            <button id="btn-rev" onclick="setViewMode('rev')"><i class="fas fa-money-bill-wave"></i> تركيز على الإيرادات (ج.م)</button>
+            
+            <span style="color:var(--text-muted); font-size:0.85rem;" id="temporal-view-hint">
+                يعرض مقارنة شاملة لجميع السنوات التراكمية
+            </span>
         </div>
 
-        <div class="main-grid">
-            <!-- Tree View -->
-            <div class="tree-card" id="kpi-tree">
-                <!-- Rendered by JS -->
+        <!-- Temporal Chart Container -->
+        <div class="pbi-chart-card" style="min-height:480px;">
+            <div class="chart-header">
+                <h4 id="temporalChartTitle"><i class="fas fa-chart-column" style="color:var(--primary-color);"></i> مقارنة السنوات (2023 - 2024 - 2025 - 2026)</h4>
             </div>
-
-            <!-- Charts & KPIs -->
-            <div class="charts-area">
-                
-                <div class="kpi-row">
-                    <div class="kpi-box">
-                        <h3>إجمالي الحجوزات</h3>
-                        <div class="value" id="kpi-total-bookings">0</div>
-                    </div>
-                    <div class="kpi-box" style="border-bottom: 4px solid var(--success-color);">
-                        <h3>إجمالي الإيرادات المؤكدة (ج.م)</h3>
-                        <div class="value" id="kpi-total-paid-revenue" style="color: var(--success-color);">0</div>
-                        <div style="font-size: 0.8rem; color: #666; margin-top: 5px;" id="kpi-total-revenue-hint"></div>
-                    </div>
-                    <div class="kpi-box">
-                        <h3>أعلى نادي</h3>
-                        <div class="value" id="kpi-top-club" style="font-size: 1.5rem;">-</div>
-                    </div>
-                </div>
-
-                <h3 style="margin-top: 10px; color: var(--primary-color); border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">طرق الدفع</h3>
-                <div class="kpi-row-4">
-                    <div class="kpi-box" style="border-left: 4px solid #10b981;">
-                        <h3>إيرادات فيزا</h3>
-                        <div class="value" id="kpi-pay-visa">0</div>
-                    </div>
-                    <div class="kpi-box" style="border-left: 4px solid #3b82f6;">
-                        <h3>إيرادات توريد بنكي</h3>
-                        <div class="value" id="kpi-pay-bank">0</div>
-                    </div>
-                    <div class="kpi-box" style="border-left: 4px solid #f43f5e;">
-                        <h3>إيرادات لم تسدد</h3>
-                        <div class="value" id="kpi-pay-unpaid">0</div>
-                    </div>
-                </div>
-
-                <div class="chart-row">
-                    <div class="chart-box">
-                        <h4 id="chartTitleMain">نسبة الإيرادات (عادي / قرعة / مخصصات)</h4>
-                        <div id="bookingTypeChart"></div>
-                    </div>
-                    <div class="chart-box" id="clubChartContainer">
-                        <h4 id="clubChartTitle">توزيع الأندية</h4>
-                        <div id="clubRevenueChart"></div>
-                    </div>
-                </div>
-
-                <div class="chart-row">
-                    <div class="chart-box">
-                        <h4>توزيع فئات الأعضاء (عسكري / مدني)</h4>
-                        <div id="personTypeChart"></div>
-                    </div>
-                    <div class="chart-box">
-                        <h4>توزيع القرعة (مؤكد / غير مؤكد)</h4>
-                        <div id="lotteryChart"></div>
-                    </div>
-                </div>
-                
-                <div class="chart-row" style="grid-template-columns: 1fr;">
-                    <div class="chart-box">
-                        <h4>تفاصيل الجيوش والمناطق (عسكري)</h4>
-                        <div id="armyRegionChart"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- TAB 2: Temporal Analysis -->
-    <div id="tab-temporal" class="tab-content">
-        <div class="chart-row" style="grid-template-columns: 1fr;">
-            <div class="chart-box">
-                <h4>مقارنة الإيرادات والحجوزات (شهرياً لجميع السنوات)</h4>
+            <div id="temporalChartContainer">
                 <div id="temporalTrendChart"></div>
             </div>
         </div>
@@ -447,354 +874,300 @@
 
 </div>
 
+<!-- Floating & Draggable Filter Pane -->
+<div id="filter-pane">
+    <div class="filter-pane-header" id="filter-pane-drag-handle">
+        <span class="filter-drag-title">
+            <i class="fas fa-grip-vertical"></i> 🎛️ لوحة التصفية والفلاتر (Power BI)
+        </span>
+        <button class="filter-close-btn" onclick="toggleFilterPane(false)"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="filter-pane-body">
+        
+        <!-- Basis -->
+        <div class="filter-section-title"><i class="fas fa-stopwatch"></i> أساس الفلترة التاريخية</div>
+        <div class="filter-field">
+            <label>المعيار الزمني للبحث</label>
+            <select id="date_type" style="border: 2px solid var(--primary-color);">
+                <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
+                <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
+            </select>
+        </div>
+
+        <!-- Date Range -->
+        <div class="filter-section-title"><i class="fas fa-calendar"></i> النطاق الزمني</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="filter-field">
+                <label>السنة</label>
+                <select id="year">
+                    <option value="all">كافة السنوات</option>
+                    {% for y in years %}
+                    <option value="{{ y }}">{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label>الشهر</label>
+                <select id="month">
+                    <option value="all">كافة الشهور</option>
+                    <option value="1">يناير (1)</option>
+                    <option value="2">فبراير (2)</option>
+                    <option value="3">مارس (3)</option>
+                    <option value="4">أبريل (4)</option>
+                    <option value="5">مايو (5)</option>
+                    <option value="6">يونيو (6)</option>
+                    <option value="7">يوليو (7)</option>
+                    <option value="8">أغسطس (8)</option>
+                    <option value="9">سبتمبر (9)</option>
+                    <option value="10">أكتوبر (10)</option>
+                    <option value="11">نوفمبر (11)</option>
+                    <option value="12">ديسمبر (12)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="filter-field">
+                <label>من تاريخ</label>
+                <input type="date" id="start_date">
+            </div>
+            <div class="filter-field">
+                <label>إلى تاريخ</label>
+                <input type="date" id="end_date">
+            </div>
+        </div>
+
+        <div class="filter-field">
+            <label>الفوج / الأسبوع</label>
+            <select id="period_id">
+                <option value="all">كافة الأفواج</option>
+                {% for p in periods %}
+                <option value="{{ p.id }}">{{ p.name }} ({{ p.start_date|date:"Y-m-d" }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Club & Unit -->
+        <div class="filter-section-title"><i class="fas fa-hotel"></i> الأندية والتصنيفات</div>
+        <div class="filter-field">
+            <label>النادي</label>
+            <select id="club_id">
+                <option value="all">كافة الأندية</option>
+                {% for c in clubs %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label>تصنيف الوحدة</label>
+            <select id="classification_id">
+                <option value="all">كافة التصنيفات</option>
+                {% for cls in classifications %}
+                <option value="{{ cls }}">{{ cls }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Bookings & Types -->
+        <div class="filter-section-title"><i class="fas fa-user-tag"></i> نوع الحجز والأعضاء</div>
+        <div class="filter-field">
+            <label>نوع الحجز</label>
+            <select id="booking_type">
+                <option value="all">كافة أنواع الحجز</option>
+                {% for k, v in booking_types %}
+                <option value="{{ k }}">{{ v }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-field">
+            <label>نوع الشخص</label>
+            <select id="person_type">
+                <option value="all">كافة الفئات</option>
+                {% for k, v in person_types %}
+                <option value="{{ k }}">{{ v }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+    </div>
+
+    <div class="filter-pane-footer">
+        <button class="btn-apply-filters" onclick="applyAndCloseFilters()"><i class="fas fa-check"></i> تطبيق الفلاتر</button>
+        <button class="btn-reset-filters" onclick="clearFilters()"><i class="fas fa-undo"></i> إعادة ضبط</button>
+    </div>
+</div>
+
 <script src="{% static 'js/apexcharts.min.js' %}"></script>
 <script>
-    // Global State
+    // State
     let currentData = null;
     let currentViewMode = 'count'; // 'count' or 'rev'
-    const treeContainer = document.getElementById('kpi-tree');
+    let currentTemporalGranularity = 'year'; // 'year' or 'month'
     let charts = {};
 
+    // Number & Currency Formatters
+    function formatCurrency(num) {
+        return new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(num || 0);
+    }
+    function formatShortCurrency(num) {
+        if (!num) return '0 ج.م';
+        if (num >= 1000000) return (num / 1000000).toFixed(2) + ' مليون ج.م';
+        if (num >= 1000) return (num / 1000).toFixed(1) + ' ألف ج.م';
+        return num.toLocaleString('ar-EG') + ' ج.م';
+    }
+    function formatCount(num) {
+        return new Intl.NumberFormat('ar-EG').format(num || 0);
+    }
+
+    // Tab Switching
     function switchMainTab(tabId, btn) {
-        document.querySelectorAll('.tabs-nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.pbi-tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         document.getElementById('tab-' + tabId).classList.add('active');
-        if (currentData) {
-            // Trigger chart resize
-            window.dispatchEvent(new Event('resize'));
-        }
+        setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 100);
     }
 
-    function toggleFilters() {
-        const body = document.getElementById('filters-body');
-        const icon = document.getElementById('filters-chevron');
-        body.classList.toggle('collapsed');
-        if (body.classList.contains('collapsed')) {
-            icon.classList.remove('fa-chevron-up');
-            icon.classList.add('fa-chevron-down');
-        } else {
-            icon.classList.remove('fa-chevron-down');
-            icon.classList.add('fa-chevron-up');
-        }
-    }
-
+    // View Mode (Count vs Revenue)
     function setViewMode(mode) {
         currentViewMode = mode;
         document.getElementById('btn-count').classList.toggle('active', mode === 'count');
         document.getElementById('btn-rev').classList.toggle('active', mode === 'rev');
         if (currentData) {
-            renderTree(currentData.tree);
+            renderKPIs(currentData);
+            renderPillars(currentData.tree);
             renderCharts(currentData);
+            renderTemporalChart(currentData);
         }
     }
 
+    // Granularity in Temporal Tab (Year vs Month)
+    function switchTemporalGranularity(gran) {
+        currentTemporalGranularity = gran;
+        document.getElementById('btn-gran-year').classList.toggle('active', gran === 'year');
+        document.getElementById('btn-gran-month').classList.toggle('active', gran === 'month');
+        if (currentData) {
+            renderTemporalChart(currentData);
+        }
+    }
+
+    // Dark Mode
     function toggleDarkMode() {
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
         const theme = isDark ? 'dark' : 'light';
-        Object.values(charts).forEach(c => c.updateOptions({ theme: { mode: theme } }));
+        Object.values(charts).forEach(c => c && c.updateOptions({ theme: { mode: theme } }));
     }
 
+    // Fullscreen
     function toggleFullScreen() {
         const elem = document.getElementById('analytics-container');
         if (!document.fullscreenElement) {
             elem.classList.add('fullscreen-mode');
             if (elem.requestFullscreen) elem.requestFullscreen();
-            else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
         } else {
             if (document.exitFullscreen) document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             elem.classList.remove('fullscreen-mode');
         }
     }
-    
     document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement) {
             document.getElementById('analytics-container').classList.remove('fullscreen-mode');
         }
     });
 
-    function toggleNode(el) {
-        const children = el.nextElementSibling;
-        if (children && children.classList.contains('tree-children')) {
-            children.classList.toggle('active');
-            const icon = el.querySelector('i.fa-chevron-left, i.fa-chevron-down');
-            if (icon) {
-                if (children.classList.contains('active')) {
-                    icon.classList.remove('fa-chevron-left');
-                    icon.classList.add('fa-chevron-down');
-                } else {
-                    icon.classList.remove('fa-chevron-down');
-                    icon.classList.add('fa-chevron-left');
-                }
-            }
-        }
+    // Filter Pane Open/Close
+    function toggleFilterPane(forceState) {
+        const pane = document.getElementById('filter-pane');
+        const shouldOpen = forceState !== undefined ? forceState : (pane.style.display !== 'flex');
+        pane.style.display = shouldOpen ? 'flex' : 'none';
+        pane.classList.toggle('open', shouldOpen);
     }
 
-    function formatCurrency(val) {
-        return new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(val || 0);
-    }
-    
-    function formatShortCurrency(val) {
-        if (!val) return '0';
-        if (Math.abs(val) >= 1000000) {
-            return (val / 1000000).toFixed(1) + ' مليون ج.م';
-        } else if (Math.abs(val) >= 1000) {
-            return (val / 1000).toFixed(0) + ' ألف ج.م';
-        }
-        return formatCurrency(val);
+    function applyAndCloseFilters() {
+        toggleFilterPane(false);
+        fetchData();
     }
 
-    function val(node) {
-        if (!node) return 0;
-        if (currentViewMode === 'count') {
-            return new Intl.NumberFormat('ar-EG').format(node.c || 0);
+    // Make Filter Pane Draggable (Power BI Style)
+    (function initDraggable() {
+        const pane = document.getElementById('filter-pane');
+        const handle = document.getElementById('filter-pane-drag-handle');
+        let isDragging = false;
+        let startX, startY, initialLeft, initialTop;
+
+        handle.addEventListener('mousedown', function(e) {
+            if (e.target.closest('.filter-close-btn')) return;
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            const rect = pane.getBoundingClientRect();
+            initialLeft = rect.left;
+            initialTop = rect.top;
+            pane.style.right = 'auto'; // allow free moving
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        function onMouseMove(e) {
+            if (!isDragging) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            pane.style.left = (initialLeft + dx) + 'px';
+            pane.style.top = Math.max(10, initialTop + dy) + 'px';
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+    })();
+
+    // Update Filter Ribbon Chips
+    function updateRibbonChips() {
+        const container = document.getElementById('ribbon-chips-container');
+        const badge = document.getElementById('filter-badge');
+        let chips = [];
+        let count = 0;
+
+        const dateType = document.getElementById('date_type').value;
+        chips.push(`<span class="pbi-filter-chip"><i class="fas fa-tag"></i> المعيار: ${dateType === 'record_date' ? 'مالي (التعاقد)' : 'تشغيلي (الإقامة)'}</span>`);
+
+        const year = document.getElementById('year').value;
+        if (year !== 'all') { chips.push(`<span class="pbi-filter-chip">سنة: ${year}</span>`); count++; }
+
+        const monthEl = document.getElementById('month');
+        if (monthEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">شهر: ${monthEl.options[monthEl.selectedIndex].text}</span>`); count++; }
+
+        const sDate = document.getElementById('start_date').value;
+        const eDate = document.getElementById('end_date').value;
+        if (sDate) { chips.push(`<span class="pbi-filter-chip">من: ${sDate}</span>`); count++; }
+        if (eDate) { chips.push(`<span class="pbi-filter-chip">إلى: ${eDate}</span>`); count++; }
+
+        const clubEl = document.getElementById('club_id');
+        if (clubEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">نادي: ${clubEl.options[clubEl.selectedIndex].text}</span>`); count++; }
+
+        const cls = document.getElementById('classification_id').value;
+        if (cls !== 'all') { chips.push(`<span class="pbi-filter-chip">تصنيف: ${cls}</span>`); count++; }
+
+        const bkEl = document.getElementById('booking_type');
+        if (bkEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">نوع الحجز: ${bkEl.options[bkEl.selectedIndex].text}</span>`); count++; }
+
+        const ptEl = document.getElementById('person_type');
+        if (ptEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">الفئة: ${ptEl.options[ptEl.selectedIndex].text}</span>`); count++; }
+
+        container.innerHTML = chips.length > 0 ? chips.join('') : '<span style="color:var(--text-muted); font-style:italic;">كافة البيانات (بدون تصفية إضافية)</span>';
+        
+        if (count > 0) {
+            badge.textContent = count;
+            badge.style.display = 'inline-block';
         } else {
-            return formatCurrency(node.r || 0);
+            badge.style.display = 'none';
         }
-    }
-
-    function renderTree(tree) {
-        let armiesHtml = '';
-        if (tree.armies.list && Object.keys(tree.armies.list).length > 0) {
-            for (const [army, nodeData] of Object.entries(tree.armies.list)) {
-                armiesHtml += `<div class="leaf-node"><span>${army}</span><span>${val(nodeData)}</span></div>`;
-            }
-        } else {
-            armiesHtml = `<div class="leaf-node"><span>لا يوجد تقسيمات مسجلة</span><span>0</span></div>`;
-        }
-
-        let totalText = currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(tree.total_bookings) : formatCurrency(tree.total_revenue);
-
-        let html = `
-        <div class="tree-node">
-            <div class="tree-label" style="background: var(--primary-color); color: white;" onclick="toggleNode(this)">
-                <span><i class="fas fa-globe"></i> إجمالي النظام</span>
-                <span class="badge" style="background: rgba(0,0,0,0.3);">${totalText}</span>
-            </div>
-            <div class="tree-children active">
-                
-                <!-- Standard Bookings -->
-                <div class="tree-node">
-                    <div class="tree-label" onclick="toggleNode(this)" style="background: rgba(2, 132, 199, 0.1);">
-                        <span><i class="fas fa-chevron-left"></i> الحجوزات العادية (أيام)</span>
-                        <span class="badge" style="background: #0284c7;">${val(tree.standard.t)}</span>
-                    </div>
-                    <div class="tree-children">
-                        <div class="leaf-node"><span>مدني عام</span><span>${val(tree.standard.civ)}</span></div>
-                        <div class="leaf-node"><span>عسكري</span><span>${val(tree.standard.mil)}</span></div>
-                        <div class="leaf-node"><span>عضوية عائلية</span><span>${val(tree.standard.fam)}</span></div>
-                        <div class="leaf-node"><span>شهيد</span><span>${val(tree.standard.mar)}</span></div>
-                        <div class="leaf-node"><span>محارب</span><span>${val(tree.standard.vet)}</span></div>
-                    </div>
-                </div>
-
-                <!-- Armies Bookings -->
-                <div class="tree-node">
-                    <div class="tree-label" onclick="toggleNode(this)" style="background: rgba(16, 185, 129, 0.1);">
-                        <span><i class="fas fa-chevron-left"></i> حجوزات الجيوش والمناطق</span>
-                        <span class="badge" style="background: #10b981;">${val(tree.armies.t)}</span>
-                    </div>
-                    <div class="tree-children">
-                        ${armiesHtml}
-                    </div>
-                </div>
-
-                <!-- Lottery Bookings -->
-                <div class="tree-node">
-                    <div class="tree-label" onclick="toggleNode(this)">
-                        <span><i class="fas fa-chevron-left"></i> القرعة</span>
-                        <span class="badge">${val(tree.lottery.t)}</span>
-                    </div>
-                    <div class="tree-children">
-                        <!-- Confirmed -->
-                        <div class="tree-node">
-                            <div class="tree-label" onclick="toggleNode(this)" style="background: rgba(74, 222, 128, 0.1);">
-                                <span><i class="fas fa-chevron-left"></i> قرعة مؤكدة (مدفوعة)</span>
-                                <span class="badge" style="background: var(--success-color);">${val(tree.lottery.confirmed.t)}</span>
-                            </div>
-                            <div class="tree-children">
-                                <div class="leaf-node"><span>عسكري</span><span>${val(tree.lottery.confirmed.mil)}</span></div>
-                                <div class="leaf-node"><span>عضوية عائلية</span><span>${val(tree.lottery.confirmed.fam)}</span></div>
-                            </div>
-                        </div>
-                        <!-- Unconfirmed -->
-                        <div class="tree-node">
-                            <div class="tree-label" onclick="toggleNode(this)" style="background: rgba(248, 113, 113, 0.1);">
-                                <span><i class="fas fa-chevron-left"></i> قرعة غير مؤكدة</span>
-                                <span class="badge" style="background: var(--danger-color);">${val(tree.lottery.unconfirmed.t)}</span>
-                            </div>
-                            <div class="tree-children">
-                                <div class="leaf-node"><span>عسكري</span><span>${val(tree.lottery.unconfirmed.mil)}</span></div>
-                                <div class="leaf-node"><span>عضوية عائلية</span><span>${val(tree.lottery.unconfirmed.fam)}</span></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Allocations -->
-                <div class="tree-node">
-                    <div class="tree-label" onclick="toggleNode(this)">
-                        <span><i class="fas fa-chevron-left"></i> المخصصات</span>
-                        <span class="badge" style="background: var(--warning-color);">${val(tree.allocations.t)}</span>
-                    </div>
-                    <div class="tree-children">
-                        <div class="leaf-node"><span>إسكان إداري</span><span>${val(tree.allocations.admin)}</span></div>
-                        <div class="leaf-node"><span>مخصصات القائد</span><span>${val(tree.allocations.commander)}</span></div>
-                        <div class="leaf-node"><span>إسكان شركات</span><span>${val(tree.allocations.corporate)}</span></div>
-                        <div class="leaf-node"><span>إسكان دائم عقود</span><span>${val(tree.allocations.permanent)}</span></div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-        `;
-        treeContainer.innerHTML = html;
-    }
-
-    function initChart(id, options) {
-        if (charts[id]) charts[id].destroy();
-        const isDark = document.body.classList.contains('dark-mode');
-        options.theme = { mode: isDark ? 'dark' : 'light' };
-        options.chart.fontFamily = 'Tajawal, sans-serif';
-        options.chart.background = 'transparent';
-        if (options.chart.type === 'donut' || options.chart.type === 'pie') {
-            options.tooltip = {
-                y: {
-                    formatter: function(val, opts) {
-                        const total = opts.globals.seriesTotals.reduce((a, b) => a + b, 0);
-                        const percent = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
-                        const formatted = currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(val) : formatCurrency(val);
-                        return formatted + ` (${percent}%)`;
-                    }
-                }
-            };
-        }
-        charts[id] = new ApexCharts(document.querySelector("#" + id), options);
-        charts[id].render();
-    }
-
-    function renderCharts(data) {
-        const tree = data.tree;
-        const clubData = data.charts.club_distribution;
-        const trendData = data.charts.trend;
-
-        // Top KPIs
-        document.getElementById('kpi-total-bookings').textContent = new Intl.NumberFormat('ar-EG').format(tree.total_bookings);
-        document.getElementById('kpi-total-paid-revenue').textContent = formatCurrency(tree.total_paid_revenue);
-        document.getElementById('kpi-total-revenue-hint').textContent = currentViewMode === 'count' ? '' : `(الإجمالي شامل غير المؤكد: ${formatShortCurrency(tree.total_revenue)})`;
-        
-        // Titles for Payments
-        document.querySelector('#kpi-pay-visa').previousElementSibling.innerText = currentViewMode === 'count' ? 'عدد دفعات فيزا' : 'إيرادات فيزا';
-        document.querySelector('#kpi-pay-bank').previousElementSibling.innerText = currentViewMode === 'count' ? 'عدد التوريد البنكي' : 'إيرادات توريد بنكي';
-        document.querySelector('#kpi-pay-unpaid').previousElementSibling.innerText = currentViewMode === 'count' ? 'عدد لم يسدد' : 'إيرادات لم تسدد';
-
-        if (tree.payments) {
-            document.getElementById('kpi-pay-visa').textContent = currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(tree.payments.visa.c) : formatShortCurrency(tree.payments.visa.r);
-            document.getElementById('kpi-pay-bank').textContent = currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(tree.payments.bank.c) : formatShortCurrency(tree.payments.bank.r);
-            document.getElementById('kpi-pay-unpaid').textContent = currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(tree.payments.unpaid.c) : formatShortCurrency(tree.payments.unpaid.r);
-        }
-
-        if (clubData.length > 0) {
-            document.getElementById('kpi-top-club').textContent = clubData[0].unit__floor__building__club__name;
-        } else {
-            document.getElementById('kpi-top-club').textContent = "-";
-        }
-
-        // Toggle Data Selector
-        const key = currentViewMode === 'count' ? 'c' : 'r';
-        const formatLabel = (val) => currentViewMode === 'count' ? new Intl.NumberFormat('ar-EG').format(val) : formatShortCurrency(val);
-
-        // Titles
-        document.getElementById('chartTitleMain').innerText = currentViewMode === 'count' ? 'نسبة الحجوزات (عادي / قرعة / مخصصات)' : 'نسبة الإيرادات (عادي / قرعة / مخصصات)';
-        document.getElementById('clubChartTitle').innerText = currentViewMode === 'count' ? 'توزيع الحجوزات على الأندية' : 'توزيع الإيرادات على الأندية';
-
-        // 1. Club Chart
-        // Sort clubData based on currentViewMode
-        clubData.sort((a, b) => {
-            if (currentViewMode === 'count') {
-                return (b.count || 0) - (a.count || 0);
-            } else {
-                return (b.rev || 0) - (a.rev || 0);
-            }
-        });
-        
-        let clubSeriesData = currentViewMode === 'count' ? clubData.map(d => d.count || 0) : clubData.map(d => d.rev || 0);
-        
-        initChart('clubRevenueChart', {
-            chart: { type: 'bar', height: 350, animations: { enabled: true, easing: 'easeinout', speed: 800 } },
-            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: clubSeriesData }],
-            xaxis: { categories: clubData.map(d => d.unit__floor__building__club__name) },
-            colors: [currentViewMode === 'count' ? '#059669' : '#4f46e5'],
-            dataLabels: { enabled: false },
-            yaxis: { labels: { formatter: val => formatLabel(val) } },
-            plotOptions: { bar: { borderRadius: 4, horizontal: false } }
-        });
-
-        // 2. Booking Type (Donut)
-        initChart('bookingTypeChart', {
-            chart: { type: 'donut', height: 300, animations: { dynamicAnimation: { speed: 1000 } } },
-            series: [tree.standard.t[key], tree.armies.t[key], tree.lottery.t[key], tree.allocations.t[key]],
-            labels: ['حجز عادي (أيام)', 'جيوش ومناطق', 'قرعة', 'مخصصات'],
-            colors: ['#0284c7', '#10b981', '#d97706', '#4f46e5'],
-            dataLabels: { enabled: false }
-        });
-
-        // 3. Lottery Details (Donut)
-        initChart('lotteryChart', {
-            chart: { type: 'donut', height: 300 },
-            series: [tree.lottery.confirmed.t[key], tree.lottery.unconfirmed.t[key]],
-            labels: ['مؤكد', 'غير مؤكد'],
-            colors: ['#16a34a', '#dc2626'],
-            dataLabels: { enabled: false }
-        });
-
-        // 4. Army Regions (Bar)
-        const armies = tree.armies.list;
-        const armyLabels = Object.keys(armies);
-        const armyVals = Object.values(armies).map(n => n[key]);
-        
-        initChart('armyRegionChart', {
-            chart: { type: 'bar', height: 350 },
-            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
-            xaxis: { categories: armyLabels },
-            colors: ['#059669'],
-            dataLabels: { enabled: true, formatter: val => formatLabel(val) },
-            yaxis: { labels: { formatter: val => formatLabel(val) } },
-            plotOptions: { bar: { borderRadius: 4 } }
-        });
-
-        // 5. Person Types (Horizontal Bar)
-        initChart('personTypeChart', {
-            chart: { type: 'bar', height: 300 },
-            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: [tree.global_pt.civ[key], tree.global_pt.mil[key], tree.global_pt.fam[key], tree.global_pt.mar[key], tree.global_pt.vet[key]] }],
-            xaxis: { categories: ['مدني عام', 'عسكري (جيوش)', 'عضوية عائلية', 'شهيد', 'محارب'], labels: { formatter: val => formatLabel(val) } },
-            colors: ['#ec4899'],
-            dataLabels: { enabled: true, formatter: val => formatLabel(val) },
-            yaxis: { labels: { formatter: val => val } },
-            plotOptions: { bar: { horizontal: true, borderRadius: 4 } }
-        });
-
-        // 6. Temporal Chart
-        const trendLabels = trendData.map(d => new Date(d.month).toLocaleDateString('ar-EG', {month: 'short', year: 'numeric'}));
-        const trendRev = trendData.map(d => d.rev || 0);
-        const trendCount = trendData.map(d => d.count || 0);
-
-        initChart('temporalTrendChart', {
-            chart: { type: 'line', height: 450 },
-            series: [
-                { name: 'الإيرادات', type: 'column', data: trendRev },
-                { name: 'عدد الحجوزات', type: 'line', data: trendCount }
-            ],
-            labels: trendLabels,
-            stroke: { width: [0, 4] },
-            colors: ['#0284c7', '#dc2626'],
-            yaxis: [
-                { title: { text: 'الإيرادات' }, labels: { formatter: val => formatShortCurrency(val) } },
-                { opposite: true, title: { text: 'عدد الحجوزات' } }
-            ]
-        });
     }
 
     function clearFilters() {
@@ -803,15 +1176,265 @@
         document.getElementById('month').value = 'all';
         document.getElementById('start_date').value = '';
         document.getElementById('end_date').value = '';
+        document.getElementById('period_id').value = 'all';
         document.getElementById('club_id').value = 'all';
         document.getElementById('classification_id').value = 'all';
         document.getElementById('booking_type').value = 'all';
         document.getElementById('person_type').value = 'all';
-        document.getElementById('period_id').value = 'all';
-        fetchData();
+        applyAndCloseFilters();
     }
 
+    // Chart Initializer Helper
+    function initChart(id, options) {
+        if (charts[id]) charts[id].destroy();
+        const isDark = document.body.classList.contains('dark-mode');
+        options.theme = { mode: isDark ? 'dark' : 'light' };
+        options.chart = options.chart || {};
+        options.chart.fontFamily = 'Tajawal, sans-serif';
+        options.chart.background = 'transparent';
+        options.chart.toolbar = { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } };
+        
+        charts[id] = new ApexCharts(document.querySelector("#" + id), options);
+        charts[id].render();
+    }
+
+    // Render KPIs
+    function renderKPIs(data) {
+        const tree = data.tree;
+        const clubData = data.charts.club_distribution || [];
+
+        document.getElementById('kpi-total-paid-revenue').textContent = formatCurrency(tree.total_paid_revenue);
+        document.getElementById('kpi-total-bookings').textContent = formatCount(tree.total_bookings);
+
+        // Payments Breakdown
+        if (tree.payments) {
+            if (currentViewMode === 'count') {
+                document.getElementById('kpi-pay-visa').textContent = formatCount(tree.payments.visa.c);
+                document.getElementById('kpi-pay-bank').textContent = formatCount(tree.payments.bank.c);
+                document.getElementById('kpi-pay-unpaid').textContent = formatCount(tree.payments.unpaid.c);
+            } else {
+                document.getElementById('kpi-pay-visa').textContent = formatShortCurrency(tree.payments.visa.r);
+                document.getElementById('kpi-pay-bank').textContent = formatShortCurrency(tree.payments.bank.r);
+                document.getElementById('kpi-pay-unpaid').textContent = formatShortCurrency(tree.payments.unpaid.r);
+            }
+        }
+
+        // Top Club
+        if (clubData.length > 0) {
+            const top = clubData[0];
+            document.getElementById('kpi-top-club').textContent = top.unit__floor__building__club__name;
+            document.getElementById('kpi-top-club-hint').textContent = currentViewMode === 'count' ? `${formatCount(top.count)} حجز` : formatShortCurrency(top.rev);
+        } else {
+            document.getElementById('kpi-top-club').textContent = "-";
+            document.getElementById('kpi-top-club-hint').textContent = "لا توجد بيانات";
+        }
+    }
+
+    // Render Pillars Summary (Compact & Organized)
+    function renderPillars(tree) {
+        const key = currentViewMode === 'count' ? 'c' : 'r';
+        const fmt = (n) => currentViewMode === 'count' ? formatCount(n) : formatShortCurrency(n);
+
+        // 1. Standard
+        document.getElementById('pill-standard-total').textContent = fmt(tree.standard.t[key]);
+        document.getElementById('pill-std-civ').textContent = fmt(tree.standard.civ[key]);
+        document.getElementById('pill-std-mil').textContent = fmt(tree.standard.mil[key]);
+        document.getElementById('pill-std-fam').textContent = fmt(tree.standard.fam[key]);
+        document.getElementById('pill-std-mar').textContent = fmt(tree.standard.mar[key]);
+        document.getElementById('pill-std-vet').textContent = fmt(tree.standard.vet[key]);
+
+        // 2. Armies
+        document.getElementById('pill-armies-total').textContent = fmt(tree.armies.t[key]);
+        const armiesContainer = document.getElementById('pill-armies-tags');
+        if (tree.armies.list && Object.keys(tree.armies.list).length > 0) {
+            let tagsHtml = '';
+            for (const [army, node] of Object.entries(tree.armies.list)) {
+                tagsHtml += `<span class="pillar-tag">${army} <b>${fmt(node[key])}</b></span>`;
+            }
+            armiesContainer.innerHTML = tagsHtml;
+        } else {
+            armiesContainer.innerHTML = `<span class="pillar-tag">لا توجد حجوزات مسجلة</span>`;
+        }
+
+        // 3. Lottery
+        document.getElementById('pill-lottery-total').textContent = fmt(tree.lottery.t[key]);
+        document.getElementById('pill-lot-conf').textContent = fmt(tree.lottery.confirmed.t[key]);
+        document.getElementById('pill-lot-unconf').textContent = fmt(tree.lottery.unconfirmed.t[key]);
+
+        // 4. Allocations
+        document.getElementById('pill-alloc-total').textContent = fmt(tree.allocations.t[key]);
+        document.getElementById('pill-alloc-adm').textContent = fmt(tree.allocations.admin[key]);
+        document.getElementById('pill-alloc-com').textContent = fmt(tree.allocations.commander[key]);
+        document.getElementById('pill-alloc-corp').textContent = fmt(tree.allocations.corporate[key]);
+        document.getElementById('pill-alloc-perm').textContent = fmt(tree.allocations.permanent[key]);
+    }
+
+    // Render Main Charts
+    function renderCharts(data) {
+        const tree = data.tree;
+        const clubData = [...(data.charts.club_distribution || [])];
+        const key = currentViewMode === 'count' ? 'c' : 'r';
+        const formatLabel = (val) => currentViewMode === 'count' ? formatCount(val) : formatShortCurrency(val);
+
+        // Sort Clubs
+        clubData.sort((a, b) => currentViewMode === 'count' ? ((b.count||0) - (a.count||0)) : ((b.rev||0) - (a.rev||0)));
+        const clubSeries = currentViewMode === 'count' ? clubData.map(d => d.count || 0) : clubData.map(d => d.rev || 0);
+        
+        document.getElementById('clubChartTitle').innerHTML = `<i class="fas fa-hotel" style="color:var(--primary-color);"></i> توزيع ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} على الأندية`;
+        document.getElementById('chartTitleMain').innerHTML = `<i class="fas fa-pie-chart" style="color:var(--accent-color);"></i> هيكل ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} (عادي / قرعة / جيوش / مخصصات)`;
+
+        // 1. Club Bar Chart
+        initChart('clubRevenueChart', {
+            chart: { type: 'bar', height: 320, animations: { enabled: true } },
+            series: [{ name: currentViewMode === 'count' ? 'عدد الحجوزات' : 'الإيراد', data: clubSeries }],
+            xaxis: { categories: clubData.map(d => d.unit__floor__building__club__name) },
+            colors: [currentViewMode === 'count' ? '#0284c7' : '#059669'],
+            plotOptions: { bar: { borderRadius: 6, distributed: false, columnWidth: '55%' } },
+            dataLabels: { enabled: false },
+            yaxis: { labels: { formatter: val => formatLabel(val) } },
+            tooltip: { y: { formatter: val => formatLabel(val) } }
+        });
+
+        // 2. Booking Types Donut Chart
+        initChart('bookingTypeChart', {
+            chart: { type: 'donut', height: 320 },
+            series: [tree.standard.t[key], tree.armies.t[key], tree.lottery.t[key], tree.allocations.t[key]],
+            labels: ['حجز عادي (أيام)', 'جيوش ومناطق', 'حجز قرعة', 'مخصصات إدارية'],
+            colors: ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6'],
+            legend: { position: 'bottom' },
+            dataLabels: { enabled: true, formatter: (val, opts) => opts.w.globals.series[opts.seriesIndex] ? `${val.toFixed(1)}%` : '' },
+            tooltip: { y: { formatter: val => formatLabel(val) } }
+        });
+
+        // 3. Army Regions Chart
+        const armies = tree.armies.list || {};
+        const armyLabels = Object.keys(armies);
+        const armyVals = Object.values(armies).map(n => n[key]);
+        initChart('armyRegionChart', {
+            chart: { type: 'bar', height: 320 },
+            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
+            xaxis: { categories: armyLabels },
+            colors: ['#10b981'],
+            plotOptions: { bar: { borderRadius: 6, horizontal: true } },
+            dataLabels: { enabled: true, formatter: val => formatLabel(val) },
+            xaxis: { labels: { formatter: val => formatLabel(val) } },
+            tooltip: { y: { formatter: val => formatLabel(val) } }
+        });
+
+        // 4. Person Types Chart
+        initChart('personTypeChart', {
+            chart: { type: 'bar', height: 320 },
+            series: [{ 
+                name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', 
+                data: [tree.global_pt.civ[key], tree.global_pt.mil[key], tree.global_pt.fam[key], tree.global_pt.mar[key], tree.global_pt.vet[key]] 
+            }],
+            xaxis: { categories: ['مدني عام', 'عسكري (جيوش)', 'عضوية عائلية', 'شهيد', 'محارب'] },
+            colors: ['#ec4899'],
+            plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },
+            dataLabels: { enabled: true, formatter: val => formatLabel(val) },
+            yaxis: { labels: { formatter: val => formatLabel(val) } },
+            tooltip: { y: { formatter: val => formatLabel(val) } }
+        });
+    }
+
+    // Render Temporal Analysis (Year vs Month Drill-Down)
+    function renderTemporalChart(data) {
+        const trendData = data.charts.trend || [];
+        const yearData = data.charts.trend_year || [];
+        const container = document.getElementById('temporalChartContainer');
+        const titleEl = document.getElementById('temporalChartTitle');
+        const hintEl = document.getElementById('temporalview-hint') || {};
+
+        if (currentTemporalGranularity === 'year') {
+            titleEl.innerHTML = `<i class="fas fa-chart-column" style="color:var(--primary-color);"></i> مقارنة السنوات الإجمالية (Year-over-Year Bar Chart)`;
+            
+            const years = yearData.map(d => String(d.year));
+            const revSeries = yearData.map(d => d.rev || 0);
+            const countSeries = yearData.map(d => d.count || 0);
+
+            initChart('temporalTrendChart', {
+                chart: { type: 'bar', height: 420, toolbar: { show: true } },
+                series: [
+                    { name: 'الإيرادات (ج.م)', data: revSeries },
+                    { name: 'عدد الحجوزات', data: countSeries }
+                ],
+                xaxis: { 
+                    categories: years,
+                    labels: { style: { fontSize: '14px', fontWeight: 'bold' } }
+                },
+                colors: ['#059669', '#0284c7'],
+                plotOptions: { 
+                    bar: { 
+                        borderRadius: 6, 
+                        columnWidth: '50%',
+                        dataLabels: { position: 'top' }
+                    } 
+                },
+                dataLabels: { 
+                    enabled: true, 
+                    formatter: function(val, opt) {
+                        return opt.seriesIndex === 0 ? formatShortCurrency(val) : formatCount(val);
+                    },
+                    offsetY: -20,
+                    style: { fontSize: '11px', fontWeight: 'bold', colors: ['#334155'] }
+                },
+                yaxis: [
+                    { 
+                        title: { text: 'الإيرادات (ج.م)', style: { fontWeight: 'bold' } }, 
+                        labels: { formatter: val => formatShortCurrency(val) } 
+                    },
+                    { 
+                        opposite: true, 
+                        title: { text: 'عدد الحجوزات', style: { fontWeight: 'bold' } }, 
+                        labels: { formatter: val => formatCount(val) } 
+                    }
+                ],
+                tooltip: {
+                    shared: true,
+                    intersect: false,
+                    y: {
+                        formatter: function(val, opt) {
+                            return opt.seriesIndex === 0 ? formatCurrency(val) : formatCount(val) + ' حجز';
+                        }
+                    }
+                }
+            });
+        } else {
+            titleEl.innerHTML = `<i class="fas fa-chart-line" style="color:var(--primary-color);"></i> الاتجاه الشهري لمسار الإيرادات والحجوزات (Monthly Trend)`;
+            
+            const trendLabels = trendData.map(d => new Date(d.month).toLocaleDateString('ar-EG', { month: 'short', year: 'numeric' }));
+            const trendRev = trendData.map(d => d.rev || 0);
+            const trendCount = trendData.map(d => d.count || 0);
+
+            initChart('temporalTrendChart', {
+                chart: { type: 'line', height: 420 },
+                series: [
+                    { name: 'الإيرادات (ج.م)', type: 'column', data: trendRev },
+                    { name: 'عدد الحجوزات', type: 'line', data: trendCount }
+                ],
+                labels: trendLabels,
+                stroke: { width: [0, 4], curve: 'smooth' },
+                colors: ['#0284c7', '#ef4444'],
+                yaxis: [
+                    { title: { text: 'الإيرادات (ج.م)' }, labels: { formatter: val => formatShortCurrency(val) } },
+                    { opposite: true, title: { text: 'عدد الحجوزات' }, labels: { formatter: val => formatCount(val) } }
+                ],
+                tooltip: {
+                    shared: true,
+                    intersect: false,
+                    y: {
+                        formatter: function(val, opt) {
+                            return opt.seriesIndex === 0 ? formatCurrency(val) : formatCount(val) + ' حجز';
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // Main Data Fetcher
     function fetchData() {
+        updateRibbonChips();
         const params = new URLSearchParams({
             date_type: document.getElementById('date_type').value,
             start_date: document.getElementById('start_date').value,
@@ -823,28 +1446,24 @@
             booking_type: document.getElementById('booking_type').value,
             person_type: document.getElementById('person_type').value,
             period_id: document.getElementById('period_id').value,
+            _t: new Date().getTime()
         });
 
-        treeContainer.innerHTML = '<div style="text-align:center; padding: 50px;"><i class="fas fa-spinner fa-spin fa-3x"></i><p>جاري تحميل البيانات...</p></div>';
-
-        params.append('_t', new Date().getTime());
         fetch(`/api/dashboard/analytics-data/?${params.toString()}`)
             .then(res => res.json())
             .then(data => {
                 currentData = data;
-                renderTree(data.tree);
+                renderKPIs(data);
+                renderPillars(data.tree);
                 renderCharts(data);
+                renderTemporalChart(data);
             })
             .catch(err => {
                 console.error(err);
-                treeContainer.innerHTML = '<div style="color:red; text-align:center;">حدث خطأ أثناء جلب البيانات.</div>';
             });
     }
 
-    document.querySelectorAll('.filters-section input, .filters-section select').forEach(el => {
-        el.addEventListener('change', fetchData);
-    });
-
+    // Auto-fetch on DOM ready
     document.addEventListener('DOMContentLoaded', () => {
         fetchData();
     });
