@@ -1,7 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
 
-{% block title %}منصة التحليلات الذكية للأداء والإيرادات | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}منظومة التحليلات المتقدمة | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
@@ -18,19 +18,16 @@
         --primary-subtle: #f0f9ff;
         --primary-border: #bae6fd;
         
-        /* Unified Blue Palette Spectrum */
-        --blue-hero: #1d4ed8;       /* Peak/Outlier Hero */
-        --blue-strong: #2563eb;     /* High */
-        --blue-med: #0284c7;        /* Medium-High */
-        --blue-soft: #38bdf8;       /* Medium */
-        --blue-light: #7dd3fc;      /* Low */
-        --blue-subtle: #bae6fd;     /* Very Low */
+        --blue-hero: #1d4ed8;
+        --blue-strong: #2563eb;
+        --blue-med: #0284c7;
+        --blue-soft: #38bdf8;
+        --blue-light: #7dd3fc;
+        --blue-subtle: #bae6fd;
         
-        --accent-emerald: #10b981;
-        --accent-amber: #f59e0b;
-        --accent-rose: #f43f5e;
+        --chart-text: #334155;
+        --chart-label: #0f172a;
         
-        --pbi-shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
         --pbi-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
         --pbi-shadow-hover: 0 12px 20px -4px rgba(15, 23, 42, 0.09), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
         --card-radius: 16px;
@@ -39,32 +36,70 @@
     body.dark-mode {
         --bg-main: #090e1a;
         --card-bg: #131d31;
-        --text-main: #f8fafc;
-        --text-muted: #94a3b8;
-        --border-color: #1e293b;
+        --text-main: #ffffff;
+        --text-muted: #cbd5e1;
+        --border-color: #27354f;
         --primary: #38bdf8;
         --primary-hover: #0284c7;
-        --primary-subtle: rgba(56, 189, 248, 0.1);
-        --primary-border: rgba(56, 189, 248, 0.25);
+        --primary-subtle: rgba(56, 189, 248, 0.15);
+        --primary-border: rgba(56, 189, 248, 0.35);
         
         --blue-hero: #38bdf8;
         --blue-strong: #0284c7;
         --blue-med: #2563eb;
-        --blue-soft: #1d4ed8;
-        --blue-light: #1e3a8a;
-        --blue-subtle: #172554;
+        --blue-soft: #60a5fa;
+        --blue-light: #93c5fd;
+        --blue-subtle: #1e3a8a;
         
-        --pbi-shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
-        --pbi-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
-        --pbi-shadow-hover: 0 12px 24px -4px rgba(0, 0, 0, 0.6);
+        --chart-text: #ffffff;
+        --chart-label: #ffffff;
+        
+        --pbi-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.5);
+        --pbi-shadow-hover: 0 12px 24px -4px rgba(0, 0, 0, 0.7);
     }
 
-    body {
+    /* Force 100% Crisp High-Contrast Pure White Text on ALL Charts in Dark Mode */
+    body.dark-mode .apexcharts-text tspan,
+    body.dark-mode .apexcharts-text,
+    body.dark-mode text.apexcharts-text,
+    body.dark-mode .apexcharts-xaxis-label,
+    body.dark-mode .apexcharts-yaxis-label,
+    body.dark-mode .apexcharts-legend-text {
+        fill: #ffffff !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+    }
+    body.dark-mode .apexcharts-datalabel text,
+    body.dark-mode .apexcharts-datalabel,
+    body.dark-mode .apexcharts-data-labels text {
+        fill: #ffffff !important;
+        color: #ffffff !important;
+        font-weight: 800 !important;
+    }
+    body.dark-mode .apexcharts-pie-label {
+        fill: #ffffff !important;
+        color: #ffffff !important;
+    }
+
+    html, body {
         background-color: var(--bg-main);
         color: var(--text-main);
         font-family: 'Tajawal', sans-serif;
         margin: 0;
         padding: 0;
+        overflow-x: hidden !important;
+        max-width: 100vw !important;
+    }
+
+    /* Fix AdminLTE / Apex accessibility element RTL 10,000px overflow bug */
+    #live-region, .live-region {
+        display: none !important;
+        position: fixed !important;
+        left: 0 !important;
+        right: auto !important;
+        width: 0 !important;
+        height: 0 !important;
+        clip: rect(0, 0, 0, 0) !important;
     }
 
     .content-wrapper {
@@ -145,7 +180,6 @@
         font-weight: 700;
         cursor: pointer;
         transition: all 0.2s;
-        box-shadow: var(--pbi-shadow-sm);
     }
 
     .pbi-btn:hover {
@@ -228,6 +262,14 @@
         font-weight: 700;
         font-size: 0.8rem;
     }
+
+    .pbi-filter-chip .chip-remove {
+        cursor: pointer;
+        margin-right: 4px;
+        color: #ef4444;
+        font-weight: bold;
+    }
+    .pbi-filter-chip .chip-remove:hover { opacity: 0.8; }
 
     /* Tabs Bar */
     .pbi-tabs-bar {
@@ -327,7 +369,7 @@
         gap: 5px;
     }
 
-    /* Embedded Compound KPI Cards (Row 2 - Modern SaaS / Dribbble style) */
+    /* Embedded Compound KPI Cards (Row 2) */
     .pbi-compound-grid {
         display: grid;
         grid-template-columns: 1.25fr 1.35fr 1fr 0.8fr;
@@ -387,6 +429,7 @@
     .compound-chart-box {
         min-height: 155px;
         margin-top: 4px;
+        cursor: pointer;
     }
 
     /* Main Visuals Grid */
@@ -434,21 +477,29 @@
     }
 
     /* Floating & Draggable Filter Pane */
+    #filter-backdrop {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(15, 23, 42, 0.3);
+        backdrop-filter: blur(2px);
+        z-index: 99998;
+        display: none;
+    }
+
     #filter-pane {
         position: fixed;
-        top: 85px;
-        left: 40px;
+        top: 90px;
+        right: 30px;
         width: 390px;
         max-width: calc(100vw - 40px);
         background: var(--card-bg);
         border: 1px solid var(--border-color);
         border-radius: 18px;
-        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
-        z-index: 10000;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        z-index: 99999;
         display: none;
         flex-direction: column;
         overflow: hidden;
-        backdrop-filter: blur(12px);
     }
     #filter-pane.open { display: flex; animation: paneSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes paneSlide {
@@ -554,7 +605,7 @@
     .btn-reset-filters { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5 !important; }
     .btn-reset-filters:hover { background: #fecaca; }
 
-    /* Allocations Mini Gauge / Indicators */
+    /* Allocations Mini Indicators */
     .alloc-mini-list {
         display: flex;
         flex-direction: column;
@@ -606,8 +657,8 @@
                 <i class="fas fa-chart-pie"></i>
             </div>
             <div>
-                <h2>منظومة التحليلات المتقدمة (Power BI SaaS)</h2>
-                <p>متابعة الإيرادات المحصلة، تدفق الحجوزات، والأداء التشغيلي المباشر</p>
+                <h2>منظومة التحليلات المتقدمة لمتابعة الأداء والإيرادات</h2>
+                <p>متابعة الإيرادات المحصلة، تدفق الحجوزات، والتحليل الزمني المالي والتشغيلي</p>
             </div>
         </div>
 
@@ -659,7 +710,7 @@
     <!-- ==================== TAB 1: EXECUTIVE DASHBOARD ==================== -->
     <div id="tab-executive" class="tab-content active">
         
-        <!-- Row 1: Top 4 Executive Stat Cards (Sparkline / Mini Bar Style) -->
+        <!-- Row 1: Top 4 Executive Stat Cards -->
         <div class="pbi-exec-grid">
             
             <!-- Card 1: Revenue -->
@@ -668,7 +719,7 @@
                     <span class="exec-title">إجمالي الإيرادات المؤكدة</span>
                     <div class="exec-icon" style="background:rgba(29, 78, 216, 0.12); color:#1d4ed8;"><i class="fas fa-coins"></i></div>
                 </div>
-                <div class="exec-value" id="kpi-total-paid-revenue" style="color:#1d4ed8;">0 ج.م</div>
+                <div class="exec-value" id="kpi-total-paid-revenue" style="color:var(--blue-hero);">0 ج.م</div>
                 <div class="exec-sub">
                     <i class="fas fa-check-circle" style="color:#10b981;"></i>
                     <span>العقود المحصلة والمسددة فعلياً بالكامل</span>
@@ -681,9 +732,9 @@
                     <span class="exec-title">إجمالي الحجوزات</span>
                     <div class="exec-icon" style="background:rgba(2, 132, 199, 0.12); color:#0284c7;"><i class="fas fa-bookmark"></i></div>
                 </div>
-                <div class="exec-value" id="kpi-total-bookings" style="color:#0284c7;">0</div>
+                <div class="exec-value" id="kpi-total-bookings" style="color:var(--primary);">0</div>
                 <div class="exec-sub">
-                    <i class="fas fa-calendar-check" style="color:#0284c7;"></i>
+                    <i class="fas fa-calendar-check" style="color:var(--primary);"></i>
                     <span>حجز مؤكد ومكتمل في النظام</span>
                 </div>
             </div>
@@ -726,39 +777,39 @@
 
         </div>
 
-        <!-- Row 2: Compound KPI Cards with Embedded Charts (الـ KPIs المركبة) -->
+        <!-- Row 2: Compound KPI Cards with Embedded Charts -->
         <div class="pbi-compound-grid">
             
-            <!-- Compound Card 1: Standard Bookings (with Embedded Bar Chart) -->
+            <!-- Compound Card 1: Standard Bookings (Embedded Bar Chart) -->
             <div class="pbi-compound-card">
                 <div class="compound-header">
                     <div class="compound-title-group">
-                        <h4><i class="fas fa-calendar-day" style="color:#0284c7;"></i> الحجوزات العادية</h4>
-                        <p>توزيع الفئات (مدني عام، عسكري، عائلي، شهداء، محاربين)</p>
+                        <h4><i class="fas fa-calendar-day" style="color:var(--primary);"></i> الحجوزات العادية</h4>
+                        <p>اضغط على أي فئة للفلترة السريعة</p>
                     </div>
                     <div class="compound-total-badge" id="compound-std-total">0</div>
                 </div>
                 <div class="compound-chart-box" id="compoundChartStandard"></div>
             </div>
 
-            <!-- Compound Card 2: Armies & Regions (with Embedded Bar Chart) -->
+            <!-- Compound Card 2: Armies & Regions (Embedded Bar Chart) -->
             <div class="pbi-compound-card">
                 <div class="compound-header">
                     <div class="compound-title-group">
-                        <h4><i class="fas fa-shield-alt" style="color:#1d4ed8;"></i> الجيوش والمناطق</h4>
+                        <h4><i class="fas fa-shield-alt" style="color:var(--blue-hero);"></i> الجيوش والمناطق</h4>
                         <p>توزيع المخصصات العسكرية حسب المناطق</p>
                     </div>
-                    <div class="compound-total-badge" id="compound-armies-total" style="color:#1d4ed8;">0</div>
+                    <div class="compound-total-badge" id="compound-armies-total" style="color:var(--blue-hero);">0</div>
                 </div>
                 <div class="compound-chart-box" id="compoundChartArmies"></div>
             </div>
 
-            <!-- Compound Card 3: Lottery Bookings (with Embedded Donut/Pie Chart) -->
+            <!-- Compound Card 3: Lottery Bookings (Embedded Donut/Pie Chart) -->
             <div class="pbi-compound-card">
                 <div class="compound-header">
                     <div class="compound-title-group">
                         <h4><i class="fas fa-dice" style="color:#0ea5e9;"></i> حجوزات القرعة</h4>
-                        <p>نسبة الحالات المؤكدة مقابل غير المؤكدة</p>
+                        <p>اضغط للفلترة حسب حجز القرعة</p>
                     </div>
                     <div class="compound-total-badge" id="compound-lottery-total" style="color:#0ea5e9;">0</div>
                 </div>
@@ -766,7 +817,7 @@
             </div>
 
             <!-- Compound Card 4: Allocations (Compact Indicators) -->
-            <div class="pbi-compound-card">
+            <div class="pbi-compound-card" onclick="filterByBookingType('ALLOCATIONS')" style="cursor:pointer;" title="اضغط للفلترة حسب المخصصات">
                 <div class="compound-header">
                     <div class="compound-title-group">
                         <h4><i class="fas fa-building" style="color:#6366f1;"></i> المخصصات</h4>
@@ -796,23 +847,23 @@
 
         </div>
 
-        <!-- Row 3: Main Visuals (Clubs Distribution & Overall Structure) -->
+        <!-- Row 3: Main Visuals -->
         <div class="pbi-visuals-grid">
             
-            <!-- Visual 1: Clubs Distribution (Bar Chart - NO Grid, Data Labels on top, peak highlighted) -->
+            <!-- Visual 1: Clubs Distribution (Bar Chart - Cross-Filterable) -->
             <div class="pbi-chart-card">
                 <div class="chart-card-header">
-                    <h4 id="clubChartTitle"><i class="fas fa-hotel" style="color:#1d4ed8;"></i> توزيع الأداء على الأندية</h4>
-                    <span class="chart-legend-badge">الأعلى نشاطاً مميز بلون أغمق</span>
+                    <h4 id="clubChartTitle"><i class="fas fa-hotel" style="color:var(--blue-hero);"></i> توزيع الأداء على الأندية</h4>
+                    <span class="chart-legend-badge">اضغط على أي نادي للفلترة الفورية</span>
                 </div>
                 <div id="clubRevenueChart"></div>
             </div>
 
-            <!-- Visual 2: Overall Booking Structure (Donut) -->
+            <!-- Visual 2: Overall Booking Structure (Donut - Cross-Filterable) -->
             <div class="pbi-chart-card">
                 <div class="chart-card-header">
-                    <h4 id="chartTitleMain"><i class="fas fa-chart-pie" style="color:#0284c7;"></i> هيكل الحجوزات (عادي / قرعة / جيوش / مخصصات)</h4>
-                    <span class="chart-legend-badge">التوزيع النسبي</span>
+                    <h4 id="chartTitleMain"><i class="fas fa-chart-pie" style="color:var(--primary);"></i> هيكل الحجوزات العام</h4>
+                    <span class="chart-legend-badge">اضغط على أي قسم للفلترة</span>
                 </div>
                 <div id="bookingTypeChart"></div>
             </div>
@@ -825,22 +876,22 @@
     <div id="tab-deepdive" class="tab-content">
         <div class="pbi-visuals-grid">
             
-            <!-- Armies & Regions Deep Dive -->
+            <!-- 1. RIGHT: Person Types Deep Dive (Ordered from Largest to Smallest) -->
             <div class="pbi-chart-card">
                 <div class="chart-card-header">
-                    <h4><i class="fas fa-shield-alt" style="color:#1d4ed8;"></i> تفصيل الجيوش والمناطق العسكرية</h4>
+                    <h4><i class="fas fa-users" style="color:var(--primary);"></i> تصنيف النزلاء العام (من الأكبر للأصغر)</h4>
+                    <span class="chart-legend-badge">مرتب تنازلياً - اضغط للفلترة</span>
+                </div>
+                <div id="personTypeDeepChart"></div>
+            </div>
+
+            <!-- 2. LEFT: Armies & Regions Deep Dive -->
+            <div class="pbi-chart-card">
+                <div class="chart-card-header">
+                    <h4><i class="fas fa-shield-alt" style="color:var(--blue-hero);"></i> تفاصيل الجيوش والمناطق العسكرية</h4>
                     <span class="chart-legend-badge">ترتيب تنازلي</span>
                 </div>
                 <div id="armyRegionDeepChart"></div>
-            </div>
-
-            <!-- Person Types Deep Dive -->
-            <div class="pbi-chart-card">
-                <div class="chart-card-header">
-                    <h4><i class="fas fa-users" style="color:#0284c7;"></i> تصنيف النزلاء العام (عسكري / مدني عام / عائلي / شهداء / محاربين)</h4>
-                    <span class="chart-legend-badge">الرقم والنسبة</span>
-                </div>
-                <div id="personTypeDeepChart"></div>
             </div>
 
         </div>
@@ -856,7 +907,7 @@
                 </span>
                 <div class="pbi-segmented">
                     <button id="btn-gran-year" class="active" onclick="switchTemporalGranularity('year')">
-                        <i class="fas fa-chart-column"></i> مقارنة سنوية (Bar لكل سنة 2023 - 2026)
+                        <i class="fas fa-chart-column"></i> مقارنة سنوية (Bar Chart لكل سنة)
                     </button>
                     <button id="btn-gran-month" onclick="switchTemporalGranularity('month')">
                         <i class="fas fa-chart-line"></i> اتجاه شهري (مسار الشهور)
@@ -864,13 +915,13 @@
                 </div>
             </div>
             <span style="color:var(--text-muted); font-size:0.85rem;" id="temporal-view-hint">
-                يعرض مقارنة شاملة لتطور السنوات بدون خطوط شبكية مع كتابة القيم أعلى الأعمدة
+                في العرض السنوي تظهر القيم فوق الأعمدة، وفي العرض الشهري يظهر المنحنى بدون خطوط أو أرقام مشتتة
             </span>
         </div>
 
         <div class="pbi-chart-card" style="min-height:460px;">
             <div class="chart-card-header">
-                <h4 id="temporalChartTitle"><i class="fas fa-chart-column" style="color:#1d4ed8;"></i> مقارنة السنوات (2023 - 2024 - 2025 - 2026)</h4>
+                <h4 id="temporalChartTitle"><i class="fas fa-chart-column" style="color:var(--blue-hero);"></i> مقارنة السنوات (2023 - 2024 - 2025 - 2026)</h4>
             </div>
             <div id="temporalTrendChart"></div>
         </div>
@@ -879,13 +930,16 @@
 
 </div>
 
+<!-- Backdrop Overlay for Filter Pane -->
+<div id="filter-backdrop" onclick="toggleFilterPane(false)"></div>
+
 <!-- Floating & Draggable Filter Pane -->
 <div id="filter-pane">
     <div class="filter-pane-header" id="filter-pane-drag-handle">
         <span class="filter-drag-title">
-            <i class="fas fa-grip-vertical"></i> 🎛️ لوحة التصفية والفلاتر (Power BI)
+            <i class="fas fa-grip-vertical"></i> 🎛️ لوحة التصفية والفلاتر
         </span>
-        <button class="filter-close-btn" onclick="toggleFilterPane(false)"><i class="fas fa-times"></i></button>
+        <button class="filter-close-btn" onclick="toggleFilterPane(false)" title="إغلاق">&times;</button>
     </div>
 
     <div class="filter-pane-body">
@@ -1049,11 +1103,7 @@
         document.getElementById('btn-count').classList.toggle('active', mode === 'count');
         document.getElementById('btn-rev').classList.toggle('active', mode === 'rev');
         if (currentData) {
-            renderExecutiveKPIs(currentData);
-            renderCompoundKPIs(currentData.tree);
-            renderMainCharts(currentData);
-            renderDeepDiveCharts(currentData);
-            renderTemporalChart(currentData);
+            renderAll(currentData);
         }
     }
 
@@ -1067,12 +1117,12 @@
         }
     }
 
-    // Dark Mode Toggle
+    // Dark Mode Toggle with Full Crisp Text Re-render
     function toggleDarkMode() {
         document.body.classList.toggle('dark-mode');
-        const isDark = document.body.classList.contains('dark-mode');
-        const theme = isDark ? 'dark' : 'light';
-        Object.values(charts).forEach(c => c && c.updateOptions({ theme: { mode: theme } }));
+        if (currentData) {
+            renderAll(currentData);
+        }
     }
 
     // Fullscreen Toggle
@@ -1087,12 +1137,22 @@
         }
     }
 
-    // Filter Pane Open/Close
+    // ==================== FILTER PANE (SLIDE & DRAGGABLE) ====================
     function toggleFilterPane(forceState) {
         const pane = document.getElementById('filter-pane');
-        const shouldOpen = forceState !== undefined ? forceState : (pane.style.display !== 'flex');
-        pane.style.display = shouldOpen ? 'flex' : 'none';
-        pane.classList.toggle('open', shouldOpen);
+        const backdrop = document.getElementById('filter-backdrop');
+        const isCurrentlyOpen = pane.classList.contains('open');
+        const shouldOpen = forceState !== undefined ? forceState : !isCurrentlyOpen;
+        
+        if (shouldOpen) {
+            pane.style.display = 'flex';
+            pane.classList.add('open');
+            backdrop.style.display = 'block';
+        } else {
+            pane.classList.remove('open');
+            pane.style.display = 'none';
+            backdrop.style.display = 'none';
+        }
     }
 
     function applyAndCloseFilters() {
@@ -1114,7 +1174,7 @@
             const rect = pane.getBoundingClientRect();
             initialLeft = rect.left;
             initialTop = rect.top;
-            pane.style.right = 'auto';
+            pane.style.right = 'auto'; // allow dragging
             document.addEventListener('mousemove', onMouseMove);
             document.addEventListener('mouseup', onMouseUp);
         });
@@ -1123,7 +1183,7 @@
             if (!isDragging) return;
             const dx = e.clientX - startX;
             const dy = e.clientY - startY;
-            pane.style.left = (initialLeft + dx) + 'px';
+            pane.style.left = Math.max(10, Math.min(window.innerWidth - 400, initialLeft + dx)) + 'px';
             pane.style.top = Math.max(10, initialTop + dy) + 'px';
         }
 
@@ -1133,6 +1193,60 @@
             document.removeEventListener('mouseup', onMouseUp);
         }
     })();
+
+    // ==================== CROSS FILTERING HELPERS ====================
+    function filterByClub(clubName) {
+        const select = document.getElementById('club_id');
+        for (let opt of select.options) {
+            if (opt.text.trim() === clubName.trim()) {
+                select.value = opt.value;
+                fetchData();
+                return;
+            }
+        }
+    }
+
+    function filterByPersonType(personTypeKey) {
+        const map = {
+            'مدني عام': 'CIVILIAN_GENERAL',
+            'عسكري': 'MILITARY',
+            'عسكري (جيوش)': 'MILITARY',
+            'عضوية عائلية': 'FAMILY_MEMBER',
+            'عائلي': 'FAMILY_MEMBER',
+            'شهداء': 'MARTYR',
+            'شهيد': 'MARTYR',
+            'محاربين': 'VETERAN',
+            'محارب': 'VETERAN'
+        };
+        const val = map[personTypeKey] || personTypeKey;
+        document.getElementById('person_type').value = val;
+        fetchData();
+    }
+
+    function filterByBookingType(bookingTypeKey) {
+        const map = {
+            'حجز عادي (أيام)': 'STANDARD',
+            'حجز عادي': 'STANDARD',
+            'جيوش ومناطق': 'ARMIES_REGIONS',
+            'حجز قرعة': 'LOTTERY',
+            'قرعة': 'LOTTERY',
+            'مخصصات إدارية': 'ALLOCATIONS',
+            'مخصصات': 'ALLOCATIONS'
+        };
+        const val = map[bookingTypeKey] || bookingTypeKey;
+        document.getElementById('booking_type').value = val;
+        fetchData();
+    }
+
+    function filterByYear(yearVal) {
+        document.getElementById('year').value = yearVal;
+        fetchData();
+    }
+
+    function removeFilter(fieldId) {
+        document.getElementById(fieldId).value = (fieldId.includes('date') && fieldId !== 'date_type') ? '' : 'all';
+        fetchData();
+    }
 
     // Update Ribbon Chips
     function updateRibbonChips() {
@@ -1145,27 +1259,49 @@
         chips.push(`<span class="pbi-filter-chip"><i class="fas fa-tag"></i> المعيار: ${dateType === 'record_date' ? 'مالي (التعاقد)' : 'تشغيلي (الإقامة)'}</span>`);
 
         const year = document.getElementById('year').value;
-        if (year !== 'all') { chips.push(`<span class="pbi-filter-chip">سنة: ${year}</span>`); count++; }
+        if (year !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">سنة: ${year} <span class="chip-remove" onclick="removeFilter('year')">&times;</span></span>`); 
+            count++; 
+        }
 
         const monthEl = document.getElementById('month');
-        if (monthEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">شهر: ${monthEl.options[monthEl.selectedIndex].text}</span>`); count++; }
+        if (monthEl.value !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">شهر: ${monthEl.options[monthEl.selectedIndex].text} <span class="chip-remove" onclick="removeFilter('month')">&times;</span></span>`); 
+            count++; 
+        }
 
         const sDate = document.getElementById('start_date').value;
         const eDate = document.getElementById('end_date').value;
-        if (sDate) { chips.push(`<span class="pbi-filter-chip">من: ${sDate}</span>`); count++; }
-        if (eDate) { chips.push(`<span class="pbi-filter-chip">إلى: ${eDate}</span>`); count++; }
+        if (sDate) { chips.push(`<span class="pbi-filter-chip">من: ${sDate} <span class="chip-remove" onclick="removeFilter('start_date')">&times;</span></span>`); count++; }
+        if (eDate) { chips.push(`<span class="pbi-filter-chip">إلى: ${eDate} <span class="chip-remove" onclick="removeFilter('end_date')">&times;</span></span>`); count++; }
 
         const clubEl = document.getElementById('club_id');
-        if (clubEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">نادي: ${clubEl.options[clubEl.selectedIndex].text}</span>`); count++; }
+        if (clubEl.value !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">نادي: ${clubEl.options[clubEl.selectedIndex].text} <span class="chip-remove" onclick="removeFilter('club_id')">&times;</span></span>`); 
+            count++; 
+        }
 
         const cls = document.getElementById('classification_id').value;
-        if (cls !== 'all') { chips.push(`<span class="pbi-filter-chip">تصنيف: ${cls}</span>`); count++; }
+        if (cls !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">تصنيف: ${cls} <span class="chip-remove" onclick="removeFilter('classification_id')">&times;</span></span>`); 
+            count++; 
+        }
 
         const bkEl = document.getElementById('booking_type');
-        if (bkEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">نوع الحجز: ${bkEl.options[bkEl.selectedIndex].text}</span>`); count++; }
+        if (bkEl.value !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">نوع الحجز: ${bkEl.options[bkEl.selectedIndex].text} <span class="chip-remove" onclick="removeFilter('booking_type')">&times;</span></span>`); 
+            count++; 
+        }
 
         const ptEl = document.getElementById('person_type');
-        if (ptEl.value !== 'all') { chips.push(`<span class="pbi-filter-chip">الفئة: ${ptEl.options[ptEl.selectedIndex].text}</span>`); count++; }
+        if (ptEl.value !== 'all') { 
+            chips.push(`<span class="pbi-filter-chip">الفئة: ${ptEl.options[ptEl.selectedIndex].text} <span class="chip-remove" onclick="removeFilter('person_type')">&times;</span></span>`); 
+            count++; 
+        }
+
+        if (count > 0) {
+            chips.push(`<span class="pbi-filter-chip" style="background:#fee2e2; color:#dc2626; cursor:pointer;" onclick="clearFilters()"><i class="fas fa-trash-alt"></i> مسح كافة الفلاتر</span>`);
+        }
 
         container.innerHTML = chips.length > 0 ? chips.join('') : '<span style="color:var(--text-muted); font-style:italic;">كافة البيانات (بدون تصفية إضافية)</span>';
         
@@ -1191,14 +1327,16 @@
         applyAndCloseFilters();
     }
 
-    // Chart Initializer Helper (Enforces NO Grid Lines by default)
+    // Chart Initializer Helper (Enforces NO Grid Lines & Crisp High-Contrast Fonts)
     function initChart(id, options) {
         if (charts[id]) charts[id].destroy();
         const isDark = document.body.classList.contains('dark-mode');
+        
         options.theme = { mode: isDark ? 'dark' : 'light' };
         options.chart = options.chart || {};
         options.chart.fontFamily = 'Tajawal, sans-serif';
         options.chart.background = 'transparent';
+        options.chart.foreColor = isDark ? '#ffffff' : '#334155'; // Crisp Pure White in Dark Mode
         
         // Strict Rule: NEVER SHOW GRID LINES
         options.grid = options.grid || {
@@ -1246,9 +1384,11 @@
     function renderCompoundKPIs(tree) {
         const key = currentViewMode === 'count' ? 'c' : 'r';
         const isDark = document.body.classList.contains('dark-mode');
+        const textColor = isDark ? '#ffffff' : '#0f172a';
+        const axisColor = isDark ? '#ffffff' : '#475569';
         const fmtLabel = (n) => currentViewMode === 'count' ? formatCount(n) : formatShortCurrency(n);
 
-        // --- Card 1: Standard Bookings (Embedded Bar Chart) ---
+        // --- Card 1: Standard Bookings (Embedded Bar Chart - Clickable) ---
         const stdTotal = tree.standard.t[key];
         document.getElementById('compound-std-total').textContent = currentViewMode === 'count' ? formatCount(stdTotal) + ' حجز' : formatCurrency(stdTotal);
         
@@ -1260,16 +1400,24 @@
             tree.standard.mar[key],
             tree.standard.vet[key]
         ];
-        const stdColors = getShadesAndHighlight(stdVals, '#1d4ed8');
+        const stdColors = getShadesAndHighlight(stdVals, isDark ? '#38bdf8' : '#1d4ed8');
 
         initChart('compoundChartStandard', {
-            chart: { type: 'bar', height: 160, toolbar: { show: false }, sparkline: { enabled: false } },
+            chart: { 
+                type: 'bar', height: 160, toolbar: { show: false },
+                events: {
+                    dataPointSelection: function(event, chartContext, config) {
+                        const cat = stdCats[config.dataPointIndex];
+                        if (cat) filterByPersonType(cat);
+                    }
+                }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: stdVals }],
             xaxis: {
                 categories: stdCats,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '10.5px', fontWeight: 'bold', colors: isDark ? '#94a3b8' : '#475569' } }
+                labels: { style: { fontSize: '10.5px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { show: false },
             colors: stdColors,
@@ -1285,7 +1433,7 @@
                 enabled: true,
                 offsetY: -16,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '10px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
+                style: { fontSize: '10.5px', fontWeight: 'bold', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1298,20 +1446,27 @@
         const armiesList = tree.armies.list || {};
         const sortedArmies = Object.entries(armiesList)
             .sort((a, b) => (b[1][key] || 0) - (a[1][key] || 0))
-            .slice(0, 5); // top 5 regions
+            .slice(0, 5);
 
         const armyCats = sortedArmies.map(x => x[0].replace('المنطقة ', 'م. ').replace('الجيش ', 'ج. '));
         const armyVals = sortedArmies.map(x => x[1][key] || 0);
-        const armyColors = getShadesAndHighlight(armyVals, '#1d4ed8');
+        const armyColors = getShadesAndHighlight(armyVals, isDark ? '#38bdf8' : '#1d4ed8');
 
         initChart('compoundChartArmies', {
-            chart: { type: 'bar', height: 160, toolbar: { show: false } },
+            chart: { 
+                type: 'bar', height: 160, toolbar: { show: false },
+                events: {
+                    dataPointSelection: function(event, chartContext, config) {
+                        filterByBookingType('ARMIES_REGIONS');
+                    }
+                }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
             xaxis: {
                 categories: armyCats.length > 0 ? armyCats : ['لا يوجد'],
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '10px', fontWeight: 'bold', colors: isDark ? '#94a3b8' : '#475569' } }
+                labels: { style: { fontSize: '10px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { show: false },
             colors: armyColors,
@@ -1327,13 +1482,13 @@
                 enabled: true,
                 offsetY: -16,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '10px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
+                style: { fontSize: '10.5px', fontWeight: 'bold', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
         });
 
-        // --- Card 3: Lottery Bookings (Embedded Donut/Pie Chart with Name, Value, Percentage) ---
+        // --- Card 3: Lottery Bookings (Embedded Donut with Name, Value, Percentage) ---
         const lotTotal = tree.lottery.t[key];
         document.getElementById('compound-lottery-total').textContent = currentViewMode === 'count' ? formatCount(lotTotal) + ' حجز' : formatCurrency(lotTotal);
 
@@ -1342,10 +1497,17 @@
         const totalLotSum = confVal + unconfVal;
 
         initChart('compoundChartLottery', {
-            chart: { type: 'donut', height: 160, toolbar: { show: false } },
+            chart: { 
+                type: 'donut', height: 160, toolbar: { show: false },
+                events: {
+                    dataPointSelection: function() {
+                        filterByBookingType('LOTTERY');
+                    }
+                }
+            },
             series: [confVal, unconfVal],
             labels: ['مؤكد (مسدد)', 'غير مؤكد'],
-            colors: ['#0284c7', '#94a3b8'],
+            colors: [isDark ? '#38bdf8' : '#0284c7', isDark ? '#64748b' : '#94a3b8'],
             plotOptions: {
                 pie: {
                     donut: {
@@ -1357,12 +1519,13 @@
                                 show: true,
                                 fontSize: '12px',
                                 fontWeight: 'bold',
-                                color: isDark ? '#f1f5f9' : '#0f172a',
+                                color: textColor,
                                 formatter: () => totalLotSum > 0 ? fmtLabel(confVal) : '0'
                             },
                             total: {
                                 show: true,
                                 label: 'المؤكد',
+                                color: textColor,
                                 formatter: () => totalLotSum > 0 ? Math.round((confVal / totalLotSum) * 100) + '%' : '0%'
                             }
                         }
@@ -1371,7 +1534,8 @@
             },
             legend: {
                 position: 'bottom',
-                fontSize: '10.5px',
+                fontSize: '11px',
+                labels: { colors: textColor },
                 formatter: function(seriesName, opts) {
                     const val = opts.w.globals.series[opts.seriesIndex];
                     const pct = totalLotSum > 0 ? ((val / totalLotSum) * 100).toFixed(0) + '%' : '0%';
@@ -1416,26 +1580,36 @@
         const clubData = [...(data.charts.club_distribution || [])];
         const key = currentViewMode === 'count' ? 'c' : 'r';
         const isDark = document.body.classList.contains('dark-mode');
+        const textColor = isDark ? '#ffffff' : '#0f172a';
+        const axisColor = isDark ? '#ffffff' : '#334155';
         const fmtLabel = (val) => currentViewMode === 'count' ? formatCount(val) : formatShortCurrency(val);
 
         clubData.sort((a, b) => currentViewMode === 'count' ? ((b.count||0) - (a.count||0)) : ((b.rev||0) - (a.rev||0)));
         const clubCategories = clubData.map(d => d.unit__floor__building__club__name);
         const clubValues = currentViewMode === 'count' ? clubData.map(d => d.count || 0) : clubData.map(d => d.rev || 0);
 
-        document.getElementById('clubChartTitle').innerHTML = `<i class="fas fa-hotel" style="color:#1d4ed8;"></i> توزيع ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} على الأندية`;
-        document.getElementById('chartTitleMain').innerHTML = `<i class="fas fa-chart-pie" style="color:#0284c7;"></i> هيكل ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} العام`;
+        document.getElementById('clubChartTitle').innerHTML = `<i class="fas fa-hotel" style="color:var(--blue-hero);"></i> توزيع ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} على الأندية`;
+        document.getElementById('chartTitleMain').innerHTML = `<i class="fas fa-chart-pie" style="color:var(--primary);"></i> هيكل ${currentViewMode === 'count' ? 'الحجوزات' : 'الإيرادات'} العام`;
 
-        // 1. Club Bar Chart: Unified Blue Shades + Hero color for highest club!
-        const clubColors = getShadesAndHighlight(clubValues, '#1d4ed8');
+        // 1. Club Bar Chart: Unified Blue Shades + Click to Filter Club!
+        const clubColors = getShadesAndHighlight(clubValues, isDark ? '#38bdf8' : '#1d4ed8');
 
         initChart('clubRevenueChart', {
-            chart: { type: 'bar', height: 320, toolbar: { show: false } },
+            chart: { 
+                type: 'bar', height: 320, toolbar: { show: false },
+                events: {
+                    dataPointSelection: function(event, chartContext, config) {
+                        const club = clubCategories[config.dataPointIndex];
+                        if (club) filterByClub(club);
+                    }
+                }
+            },
             series: [{ name: currentViewMode === 'count' ? 'عدد الحجوزات' : 'الإيراد', data: clubValues }],
             xaxis: {
                 categories: clubCategories,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? '#94a3b8' : '#334155' } }
+                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { show: false },
             colors: clubColors,
@@ -1451,19 +1625,28 @@
                 enabled: true,
                 offsetY: -18,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
+                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
         });
 
-        // 2. Booking Types Donut Chart
+        // 2. Booking Types Donut Chart (Click to Filter Booking Type)
         initChart('bookingTypeChart', {
-            chart: { type: 'donut', height: 320 },
+            chart: { 
+                type: 'donut', height: 320,
+                events: {
+                    dataPointSelection: function(event, chartContext, config) {
+                        const labels = ['حجز عادي (أيام)', 'جيوش ومناطق', 'حجز قرعة', 'مخصصات إدارية'];
+                        const selected = labels[config.dataPointIndex];
+                        if (selected) filterByBookingType(selected);
+                    }
+                }
+            },
             series: [tree.standard.t[key], tree.armies.t[key], tree.lottery.t[key], tree.allocations.t[key]],
             labels: ['حجز عادي (أيام)', 'جيوش ومناطق', 'حجز قرعة', 'مخصصات إدارية'],
             colors: ['#0284c7', '#1d4ed8', '#f59e0b', '#8b5cf6'],
-            legend: { position: 'bottom', fontSize: '12px' },
+            legend: { position: 'bottom', fontSize: '12px', labels: { colors: textColor } },
             dataLabels: { enabled: true, formatter: (val, opts) => opts.w.globals.series[opts.seriesIndex] ? `${val.toFixed(1)}%` : '' },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
         });
@@ -1474,66 +1657,39 @@
         const tree = data.tree;
         const key = currentViewMode === 'count' ? 'c' : 'r';
         const isDark = document.body.classList.contains('dark-mode');
+        const textColor = isDark ? '#ffffff' : '#0f172a';
+        const axisColor = isDark ? '#ffffff' : '#334155';
         const fmtLabel = (val) => currentViewMode === 'count' ? formatCount(val) : formatShortCurrency(val);
 
-        // Army Regions Full Chart
-        const armies = tree.armies.list || {};
-        const armyEntries = Object.entries(armies).sort((a,b) => (b[1][key]||0) - (a[1][key]||0));
-        const armyLabels = armyEntries.map(e => e[0]);
-        const armyVals = armyEntries.map(e => e[1][key] || 0);
-        const armyColors = getShadesAndHighlight(armyVals, '#1d4ed8');
-
-        initChart('armyRegionDeepChart', {
-            chart: { type: 'bar', height: 320, toolbar: { show: false } },
-            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
-            xaxis: {
-                categories: armyLabels,
-                axisBorder: { show: false },
-                axisTicks: { show: false },
-                labels: { show: false }
-            },
-            yaxis: {
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? '#94a3b8' : '#334155' } }
-            },
-            colors: armyColors,
-            plotOptions: {
-                bar: {
-                    horizontal: true,
-                    distributed: true,
-                    borderRadius: 6,
-                    barHeight: '55%',
-                    dataLabels: { position: 'right' }
-                }
-            },
-            dataLabels: {
-                enabled: true,
-                offsetX: 10,
-                formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
-            },
-            legend: { show: false },
-            tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
-        });
-
-        // Person Types Full Chart
-        const ptCats = ['مدني عام', 'عسكري (جيوش)', 'عضوية عائلية', 'شهداء', 'محاربين'];
-        const ptVals = [
-            tree.global_pt.civ[key],
-            tree.global_pt.mil[key],
-            tree.global_pt.fam[key],
-            tree.global_pt.mar[key],
-            tree.global_pt.vet[key]
+        // 1. RIGHT: Person Types Full Chart (SORTED FROM LARGEST TO SMALLEST)
+        let ptPairs = [
+            { name: 'مدني عام', val: tree.global_pt.civ[key] || 0 },
+            { name: 'عسكري (جيوش)', val: tree.global_pt.mil[key] || 0 },
+            { name: 'عضوية عائلية', val: tree.global_pt.fam[key] || 0 },
+            { name: 'شهداء', val: tree.global_pt.mar[key] || 0 },
+            { name: 'محاربين', val: tree.global_pt.vet[key] || 0 }
         ];
-        const ptColors = getShadesAndHighlight(ptVals, '#1d4ed8');
+        ptPairs.sort((a, b) => b.val - a.val); // Sort descending!
+        const ptCats = ptPairs.map(p => p.name);
+        const ptVals = ptPairs.map(p => p.val);
+        const ptColors = getShadesAndHighlight(ptVals, isDark ? '#38bdf8' : '#1d4ed8');
 
         initChart('personTypeDeepChart', {
-            chart: { type: 'bar', height: 320, toolbar: { show: false } },
+            chart: { 
+                type: 'bar', height: 320, toolbar: { show: false },
+                events: {
+                    dataPointSelection: function(event, chartContext, config) {
+                        const selected = ptCats[config.dataPointIndex];
+                        if (selected) filterByPersonType(selected);
+                    }
+                }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: ptVals }],
             xaxis: {
                 categories: ptCats,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? '#94a3b8' : '#334155' } }
+                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { show: false },
             colors: ptColors,
@@ -1549,7 +1705,46 @@
                 enabled: true,
                 offsetY: -18,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
+                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
+            },
+            legend: { show: false },
+            tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
+        });
+
+        // 2. LEFT: Armies & Regions Deep Dive (Horizontal Bar Chart)
+        const armies = tree.armies.list || {};
+        const armyEntries = Object.entries(armies).sort((a,b) => (b[1][key]||0) - (a[1][key]||0));
+        const armyLabels = armyEntries.map(e => e[0]);
+        const armyVals = armyEntries.map(e => e[1][key] || 0);
+        const armyColors = getShadesAndHighlight(armyVals, isDark ? '#38bdf8' : '#1d4ed8');
+
+        initChart('armyRegionDeepChart', {
+            chart: { type: 'bar', height: 320, toolbar: { show: false } },
+            series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
+            xaxis: {
+                categories: armyLabels,
+                axisBorder: { show: false },
+                axisTicks: { show: false },
+                labels: { show: false }
+            },
+            yaxis: {
+                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
+            },
+            colors: armyColors,
+            plotOptions: {
+                bar: {
+                    horizontal: true,
+                    distributed: true,
+                    borderRadius: 6,
+                    barHeight: '55%',
+                    dataLabels: { position: 'right' }
+                }
+            },
+            dataLabels: {
+                enabled: true,
+                offsetX: 10,
+                formatter: (val) => fmtLabel(val),
+                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
@@ -1561,29 +1756,38 @@
         const trendData = data.charts.trend || [];
         const yearData = data.charts.trend_year || [];
         const isDark = document.body.classList.contains('dark-mode');
+        const textColor = isDark ? '#ffffff' : '#0f172a';
+        const axisColor = isDark ? '#ffffff' : '#334155';
         const titleEl = document.getElementById('temporalChartTitle');
 
         if (currentTemporalGranularity === 'year') {
-            titleEl.innerHTML = `<i class="fas fa-chart-column" style="color:#1d4ed8;"></i> مقارنة السنوات الإجمالية (Bar Chart لكل سنة 2023 - 2026)`;
+            titleEl.innerHTML = `<i class="fas fa-chart-column" style="color:var(--blue-hero);"></i> مقارنة السنوات الإجمالية (Bar Chart لكل سنة 2023 - 2026)`;
             
             const years = yearData.map(d => String(d.year));
             const revSeries = yearData.map(d => d.rev || 0);
             const countSeries = yearData.map(d => d.count || 0);
 
-            // In Revenue Mode: show Revenue bar for each year. In Count Mode: show Bookings bar for each year!
             const isRev = currentViewMode === 'rev';
             const displaySeries = isRev ? revSeries : countSeries;
             const seriesName = isRev ? 'الإيرادات المحصلة' : 'عدد الحجوزات';
-            const yearColors = getShadesAndHighlight(displaySeries, '#1d4ed8');
+            const yearColors = getShadesAndHighlight(displaySeries, isDark ? '#38bdf8' : '#1d4ed8');
 
             initChart('temporalTrendChart', {
-                chart: { type: 'bar', height: 420, toolbar: { show: true } },
+                chart: { 
+                    type: 'bar', height: 420, toolbar: { show: true },
+                    events: {
+                        dataPointSelection: function(event, chartContext, config) {
+                            const yr = years[config.dataPointIndex];
+                            if (yr) filterByYear(yr);
+                        }
+                    }
+                },
                 series: [{ name: seriesName, data: displaySeries }],
                 xaxis: { 
                     categories: years,
                     axisBorder: { show: false },
                     axisTicks: { show: false },
-                    labels: { style: { fontSize: '14px', fontWeight: '800', colors: isDark ? '#f8fafc' : '#0f172a' } }
+                    labels: { style: { fontSize: '14px', fontWeight: '800', colors: axisColor } }
                 },
                 yaxis: { show: false },
                 colors: yearColors,
@@ -1601,7 +1805,7 @@
                         return isRev ? formatCurrency(val) : formatCount(val) + ' حجز';
                     },
                     offsetY: -22,
-                    style: { fontSize: '12px', fontWeight: '800', colors: isDark ? ['#f8fafc'] : ['#0f172a'] }
+                    style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
                 },
                 legend: { show: false },
                 tooltip: {
@@ -1613,41 +1817,50 @@
                 }
             });
         } else {
-            titleEl.innerHTML = `<i class="fas fa-chart-line" style="color:#0284c7;"></i> الاتجاه الشهري لمسار الإيرادات والحجوزات (Monthly Trend)`;
+            // MONTHLY VIEW: Clean Line/Column combo WITHOUT data labels cluttering!
+            titleEl.innerHTML = `<i class="fas fa-chart-line" style="color:var(--primary);"></i> الاتجاه الشهري لمسار الإيرادات والحجوزات (Monthly Trend)`;
             
             const trendLabels = trendData.map(d => new Date(d.month).toLocaleDateString('ar-EG', { month: 'short', year: 'numeric' }));
             const trendRev = trendData.map(d => d.rev || 0);
             const trendCount = trendData.map(d => d.count || 0);
 
             initChart('temporalTrendChart', {
-                chart: { type: 'line', height: 420 },
+                chart: { type: 'line', height: 420, toolbar: { show: true } },
                 series: [
                     { name: 'الإيرادات (ج.م)', type: 'column', data: trendRev },
                     { name: 'عدد الحجوزات', type: 'line', data: trendCount }
                 ],
                 labels: trendLabels,
                 stroke: { width: [0, 4], curve: 'smooth' },
-                colors: ['#0284c7', '#2563eb'],
+                colors: [isDark ? '#38bdf8' : '#0284c7', '#ef4444'],
                 plotOptions: {
                     bar: {
                         borderRadius: 6,
-                        columnWidth: '50%',
-                        dataLabels: { position: 'top' }
+                        columnWidth: '45%'
                     }
                 },
                 dataLabels: {
-                    enabled: true,
-                    enabledOnSeries: [0],
-                    offsetY: -15,
-                    formatter: (val) => formatShortCurrency(val),
-                    style: { fontSize: '10px', fontWeight: 'bold', colors: isDark ? ['#f1f5f9'] : ['#1e293b'] }
+                    enabled: false // STRICTLY NO DATA LABELS in Monthly View as requested!
                 },
                 xaxis: {
                     axisBorder: { show: false },
                     axisTicks: { show: false },
-                    labels: { style: { fontSize: '11px', fontWeight: 'bold' } }
+                    labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
                 },
-                yaxis: { show: false },
+                yaxis: [
+                    { 
+                        title: { text: 'الإيرادات', style: { color: axisColor, fontWeight: 'bold' } }, 
+                        labels: { formatter: val => formatShortCurrency(val), style: { colors: axisColor } } 
+                    },
+                    { 
+                        opposite: true, 
+                        title: { text: 'عدد الحجوزات', style: { color: axisColor, fontWeight: 'bold' } }, 
+                        labels: { formatter: val => formatCount(val), style: { colors: axisColor } } 
+                    }
+                ],
+                legend: {
+                    labels: { colors: textColor }
+                },
                 tooltip: {
                     shared: true,
                     intersect: false,
@@ -1659,6 +1872,15 @@
                 }
             });
         }
+    }
+
+    // Master Render All
+    function renderAll(data) {
+        renderExecutiveKPIs(data);
+        renderCompoundKPIs(data.tree);
+        renderMainCharts(data);
+        renderDeepDiveCharts(data);
+        renderTemporalChart(data);
     }
 
     // Main API Fetcher
@@ -1682,11 +1904,7 @@
             .then(res => res.json())
             .then(data => {
                 currentData = data;
-                renderExecutiveKPIs(data);
-                renderCompoundKPIs(data.tree);
-                renderMainCharts(data);
-                renderDeepDiveCharts(data);
-                renderTemporalChart(data);
+                renderAll(data);
             })
             .catch(err => {
                 console.error(err);
