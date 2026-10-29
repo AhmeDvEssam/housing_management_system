@@ -480,9 +480,9 @@
     #filter-backdrop {
         position: fixed;
         top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(15, 23, 42, 0.3);
-        backdrop-filter: blur(2px);
-        z-index: 99998;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(3px);
+        z-index: 100001;
         display: none;
     }
 
@@ -495,8 +495,8 @@
         background: var(--card-bg);
         border: 1px solid var(--border-color);
         border-radius: 18px;
-        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
-        z-index: 99999;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45);
+        z-index: 100002;
         display: none;
         flex-direction: column;
         overflow: hidden;
@@ -636,10 +636,14 @@
         transition: width 0.4s ease;
     }
 
-    .fullscreen-mode {
+    #analytics-container:fullscreen,
+    #analytics-container.fullscreen-mode {
         position: fixed !important;
         top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-        z-index: 99999 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: 100vw !important;
+        z-index: 99990 !important;
         background: var(--bg-main) !important;
         padding: 20px !important;
         overflow-y: auto !important;
@@ -928,136 +932,136 @@
 
     </div>
 
-</div>
+    <!-- Backdrop Overlay for Filter Pane (Inside analytics-container so it works seamlessly in Fullscreen) -->
+    <div id="filter-backdrop" onclick="toggleFilterPane(false)"></div>
 
-<!-- Backdrop Overlay for Filter Pane -->
-<div id="filter-backdrop" onclick="toggleFilterPane(false)"></div>
-
-<!-- Floating & Draggable Filter Pane -->
-<div id="filter-pane">
-    <div class="filter-pane-header" id="filter-pane-drag-handle">
-        <span class="filter-drag-title">
-            <i class="fas fa-grip-vertical"></i> 🎛️ لوحة التصفية والفلاتر
-        </span>
-        <button class="filter-close-btn" onclick="toggleFilterPane(false)" title="إغلاق">&times;</button>
-    </div>
-
-    <div class="filter-pane-body">
-        
-        <!-- Basis -->
-        <div class="filter-section-title"><i class="fas fa-stopwatch"></i> أساس الفلترة التاريخية</div>
-        <div class="filter-field">
-            <label>المعيار الزمني للبحث</label>
-            <select id="date_type" style="border: 2px solid var(--primary);">
-                <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
-                <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
-            </select>
+    <!-- Floating & Draggable Filter Pane -->
+    <div id="filter-pane">
+        <div class="filter-pane-header" id="filter-pane-drag-handle">
+            <span class="filter-drag-title">
+                <i class="fas fa-grip-vertical"></i> 🎛️ لوحة التصفية والفلاتر
+            </span>
+            <button class="filter-close-btn" onclick="toggleFilterPane(false)" title="إغلاق">&times;</button>
         </div>
 
-        <!-- Date Range -->
-        <div class="filter-section-title"><i class="fas fa-calendar"></i> النطاق الزمني</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="filter-pane-body">
+            
+            <!-- Basis -->
+            <div class="filter-section-title"><i class="fas fa-stopwatch"></i> أساس الفلترة التاريخية</div>
             <div class="filter-field">
-                <label>السنة</label>
-                <select id="year">
-                    <option value="all">كافة السنوات</option>
-                    {% for y in years %}
-                    <option value="{{ y }}">{{ y }}</option>
+                <label>المعيار الزمني للبحث</label>
+                <select id="date_type" style="border: 2px solid var(--primary);">
+                    <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
+                    <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
+                </select>
+            </div>
+
+            <!-- Date Range -->
+            <div class="filter-section-title"><i class="fas fa-calendar"></i> النطاق الزمني</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="filter-field">
+                    <label>السنة</label>
+                    <select id="year">
+                        <option value="all">كافة السنوات</option>
+                        {% for y in years %}
+                        <option value="{{ y }}">{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label>الشهر</label>
+                    <select id="month">
+                        <option value="all">كافة الشهور</option>
+                        <option value="1">يناير (1)</option>
+                        <option value="2">فبراير (2)</option>
+                        <option value="3">مارس (3)</option>
+                        <option value="4">أبريل (4)</option>
+                        <option value="5">مايو (5)</option>
+                        <option value="6">يونيو (6)</option>
+                        <option value="7">يوليو (7)</option>
+                        <option value="8">أغسطس (8)</option>
+                        <option value="9">سبتمبر (9)</option>
+                        <option value="10">أكتوبر (10)</option>
+                        <option value="11">نوفمبر (11)</option>
+                        <option value="12">ديسمبر (12)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="filter-field">
+                    <label>من تاريخ</label>
+                    <input type="date" id="start_date">
+                </div>
+                <div class="filter-field">
+                    <label>إلى تاريخ</label>
+                    <input type="date" id="end_date">
+                </div>
+            </div>
+
+            <div class="filter-field">
+                <label>الفوج / الأسبوع</label>
+                <select id="period_id">
+                    <option value="all">كافة الأفواج</option>
+                    {% for p in periods %}
+                    <option value="{{ p.id }}">{{ p.name }} ({{ p.start_date|date:"Y-m-d" }})</option>
                     {% endfor %}
                 </select>
             </div>
+
+            <!-- Club & Unit -->
+            <div class="filter-section-title"><i class="fas fa-hotel"></i> الأندية والتصنيفات</div>
             <div class="filter-field">
-                <label>الشهر</label>
-                <select id="month">
-                    <option value="all">كافة الشهور</option>
-                    <option value="1">يناير (1)</option>
-                    <option value="2">فبراير (2)</option>
-                    <option value="3">مارس (3)</option>
-                    <option value="4">أبريل (4)</option>
-                    <option value="5">مايو (5)</option>
-                    <option value="6">يونيو (6)</option>
-                    <option value="7">يوليو (7)</option>
-                    <option value="8">أغسطس (8)</option>
-                    <option value="9">سبتمبر (9)</option>
-                    <option value="10">أكتوبر (10)</option>
-                    <option value="11">نوفمبر (11)</option>
-                    <option value="12">ديسمبر (12)</option>
+                <label>النادي</label>
+                <select id="club_id">
+                    <option value="all">كافة الأندية</option>
+                    {% for c in clubs %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
                 </select>
             </div>
-        </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div class="filter-field">
-                <label>من تاريخ</label>
-                <input type="date" id="start_date">
+                <label>تصنيف الوحدة</label>
+                <select id="classification_id">
+                    <option value="all">كافة التصنيفات</option>
+                    {% for cls in classifications %}
+                    <option value="{{ cls }}">{{ cls }}</option>
+                    {% endfor %}
+                </select>
             </div>
+
+            <!-- Bookings & Types -->
+            <div class="filter-section-title"><i class="fas fa-user-tag"></i> نوع الحجز والأعضاء</div>
             <div class="filter-field">
-                <label>إلى تاريخ</label>
-                <input type="date" id="end_date">
+                <label>نوع الحجز</label>
+                <select id="booking_type">
+                    <option value="all">كافة أنواع الحجز</option>
+                    {% for k, v in booking_types %}
+                    <option value="{{ k }}">{{ v }}</option>
+                    {% endfor %}
+                </select>
             </div>
+
+            <div class="filter-field">
+                <label>نوع الشخص</label>
+                <select id="person_type">
+                    <option value="all">كافة الفئات</option>
+                    {% for k, v in person_types %}
+                    <option value="{{ k }}">{{ v }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
         </div>
 
-        <div class="filter-field">
-            <label>الفوج / الأسبوع</label>
-            <select id="period_id">
-                <option value="all">كافة الأفواج</option>
-                {% for p in periods %}
-                <option value="{{ p.id }}">{{ p.name }} ({{ p.start_date|date:"Y-m-d" }})</option>
-                {% endfor %}
-            </select>
+        <div class="filter-pane-footer">
+            <button class="btn-apply-filters" onclick="applyAndCloseFilters()"><i class="fas fa-check"></i> تطبيق الفلاتر</button>
+            <button class="btn-reset-filters" onclick="clearFilters()"><i class="fas fa-undo"></i> إعادة ضبط</button>
         </div>
-
-        <!-- Club & Unit -->
-        <div class="filter-section-title"><i class="fas fa-hotel"></i> الأندية والتصنيفات</div>
-        <div class="filter-field">
-            <label>النادي</label>
-            <select id="club_id">
-                <option value="all">كافة الأندية</option>
-                {% for c in clubs %}
-                <option value="{{ c.id }}">{{ c.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="filter-field">
-            <label>تصنيف الوحدة</label>
-            <select id="classification_id">
-                <option value="all">كافة التصنيفات</option>
-                {% for cls in classifications %}
-                <option value="{{ cls }}">{{ cls }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <!-- Bookings & Types -->
-        <div class="filter-section-title"><i class="fas fa-user-tag"></i> نوع الحجز والأعضاء</div>
-        <div class="filter-field">
-            <label>نوع الحجز</label>
-            <select id="booking_type">
-                <option value="all">كافة أنواع الحجز</option>
-                {% for k, v in booking_types %}
-                <option value="{{ k }}">{{ v }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="filter-field">
-            <label>نوع الشخص</label>
-            <select id="person_type">
-                <option value="all">كافة الفئات</option>
-                {% for k, v in person_types %}
-                <option value="{{ k }}">{{ v }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
     </div>
 
-    <div class="filter-pane-footer">
-        <button class="btn-apply-filters" onclick="applyAndCloseFilters()"><i class="fas fa-check"></i> تطبيق الفلاتر</button>
-        <button class="btn-reset-filters" onclick="clearFilters()"><i class="fas fa-undo"></i> إعادة ضبط</button>
-    </div>
-</div>
+</div> <!-- analytics-container end -->
 
 <script src="{% static 'js/apexcharts.min.js' %}"></script>
 <script>
@@ -1125,17 +1129,38 @@
         }
     }
 
-    // Fullscreen Toggle
+    // Fullscreen Toggle (Works smoothly and keeps Filter Pane on top)
     function toggleFullScreen() {
         const elem = document.getElementById('analytics-container');
-        if (!document.fullscreenElement) {
-            elem.classList.add('fullscreen-mode');
-            if (elem.requestFullscreen) elem.requestFullscreen();
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {
+                    elem.classList.add('fullscreen-mode');
+                });
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else {
+                elem.classList.add('fullscreen-mode');
+            }
         } else {
-            if (document.exitFullscreen) document.exitFullscreen();
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
             elem.classList.remove('fullscreen-mode');
         }
     }
+
+    document.addEventListener('fullscreenchange', () => {
+        const elem = document.getElementById('analytics-container');
+        if (!document.fullscreenElement) {
+            elem.classList.remove('fullscreen-mode');
+        } else {
+            elem.classList.add('fullscreen-mode');
+        }
+        setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 120);
+    });
 
     // ==================== FILTER PANE (SLIDE & DRAGGABLE) ====================
     function toggleFilterPane(forceState) {
