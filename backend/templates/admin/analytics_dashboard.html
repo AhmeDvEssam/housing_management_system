@@ -476,12 +476,12 @@
         font-weight: 700;
     }
 
-    /* Floating & Draggable Filter Pane */
+    /* Floating & Draggable Filter Pane (No Screen Blur as requested) */
     #filter-backdrop {
         position: fixed;
         top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(3px);
+        background: transparent !important;
+        backdrop-filter: none !important;
         z-index: 100001;
         display: none;
     }
@@ -648,6 +648,141 @@
         padding: 20px !important;
         overflow-y: auto !important;
     }
+
+    /* ApexCharts Strict RTL & Typography Enforcement */
+    .apexcharts-canvas text,
+    .apexcharts-datalabels text,
+    .apexcharts-datalabel,
+    .apexcharts-data-labels text {
+        direction: rtl !important;
+        unicode-bidi: isolate !important;
+        font-family: 'Tajawal', sans-serif !important;
+    }
+
+    /* ==================== DECOMPOSITION TREE (POWER BI STYLE) ==================== */
+    .decomp-wrapper {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: var(--card-radius);
+        box-shadow: var(--pbi-shadow);
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+    .decomp-canvas-container {
+        position: relative;
+        overflow-x: auto;
+        overflow-y: visible;
+        min-height: 620px;
+        padding: 15px 5px;
+    }
+    .decomp-tree-columns {
+        display: flex;
+        align-items: flex-start;
+        gap: 50px;
+        min-width: max-content;
+        position: relative;
+        z-index: 2;
+    }
+    .decomp-col {
+        display: flex;
+        flex-direction: column;
+        width: 230px;
+        min-width: 230px;
+        animation: colSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes colSlideIn {
+        from { opacity: 0; transform: translateX(15px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    .decomp-col-header {
+        background: var(--primary-subtle);
+        color: var(--primary);
+        font-weight: 800;
+        font-size: 0.86rem;
+        padding: 9px 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 1px solid var(--primary-border);
+    }
+    .decomp-node-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 620px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+    .decomp-node {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px 12px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        user-select: none;
+    }
+    .decomp-node:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: var(--pbi-shadow-hover);
+    }
+    .decomp-node.active {
+        border-color: var(--blue-hero) !important;
+        background: var(--primary-subtle);
+        box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.3);
+    }
+    .decomp-node-title {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 5px;
+    }
+    .decomp-node-val {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .decomp-split-bar {
+        height: 5px;
+        background: rgba(148, 163, 184, 0.25);
+        border-radius: 3px;
+        margin-top: 8px;
+        overflow: hidden;
+    }
+    .decomp-split-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary), var(--blue-hero));
+        border-radius: 3px;
+        transition: width 0.35s ease;
+    }
+    #decomp-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+    .decomp-branch-line {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 2.5px;
+        stroke-linecap: round;
+        opacity: 0.65;
+        transition: all 0.3s ease;
+    }
 </style>
 {% endblock %}
 
@@ -698,16 +833,19 @@
         </span>
     </div>
 
-    <!-- Tabs Navigation Bar (3 Clean Pages) -->
+    <!-- Tabs Navigation Bar (4 Clean Pages) -->
     <div class="pbi-tabs-bar">
         <button class="pbi-tab-btn active" onclick="switchMainTab('executive', this)">
-            <i class="fas fa-th-large"></i> 1. لوحة القيادة التنفيذية (Overview & KPIs)
+            <i class="fas fa-th-large"></i> 1. لوحة القيادة التنفيذية
         </button>
         <button class="pbi-tab-btn" onclick="switchMainTab('deepdive', this)">
-            <i class="fas fa-layer-group"></i> 2. التحليلات التفصيلية (Deep-Dive)
+            <i class="fas fa-layer-group"></i> 2. التحليلات التفصيلية للنزلاء والجهات
         </button>
         <button class="pbi-tab-btn" onclick="switchMainTab('temporal', this)">
-            <i class="fas fa-history"></i> 3. التحليل والمقارنات الزمنية (Year-over-Year)
+            <i class="fas fa-history"></i> 3. التحليل والمقارنات الزمنية
+        </button>
+        <button class="pbi-tab-btn" onclick="switchMainTab('decomp', this)">
+            <i class="fas fa-sitemap"></i> 4. شجرة التفكيك الهيكلي والتسعير
         </button>
     </div>
 
@@ -739,7 +877,7 @@
                 <div class="exec-value" id="kpi-total-bookings" style="color:var(--primary);">0</div>
                 <div class="exec-sub">
                     <i class="fas fa-calendar-check" style="color:var(--primary);"></i>
-                    <span>حجز مؤكد ومكتمل في النظام</span>
+                    <span>إجمالي الحجوزات المؤكدة وغير المؤكدة في النظام</span>
                 </div>
             </div>
 
@@ -932,7 +1070,119 @@
 
     </div>
 
-    <!-- Backdrop Overlay for Filter Pane (Inside analytics-container so it works seamlessly in Fullscreen) -->
+    <!-- ==================== TAB 4: DECOMPOSITION TREE & PRICING ==================== -->
+    <div id="tab-decomp" class="tab-content">
+        
+        <!-- Row 1: 4 KPIs Filtered Dynamically by Selected Club -->
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; margin-bottom:18px;" id="decomp-kpi-row">
+            <!-- Card 1: RevPAU -->
+            <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--card-radius); padding:16px; box-shadow:var(--pbi-shadow);">
+                <div style="font-size:0.82rem; font-weight:800; color:var(--primary); margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                    <i class="fas fa-bullseye"></i> متوسط العائد لكل وحدة (RevPAU)
+                </div>
+                <div style="font-size:1.35rem; font-weight:900; color:var(--text-main);" id="decomp-kpi-revpau">0 ج.م</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;" id="decomp-kpi-revpau-desc">إجمالي الإيرادات ÷ عدد الوحدات</div>
+            </div>
+
+            <!-- Card 2: Top Unit -->
+            <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--card-radius); padding:16px; box-shadow:var(--pbi-shadow);">
+                <div style="font-size:0.82rem; font-weight:800; color:#10b981; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                    <i class="fas fa-trophy"></i> أعلى وحدة تحقيقاً للإيراد
+                </div>
+                <div style="font-size:1.15rem; font-weight:900; color:var(--text-main);" id="decomp-kpi-top-unit">-</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;" id="decomp-kpi-top-unit-desc">-</div>
+            </div>
+
+            <!-- Card 3: Top Building -->
+            <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--card-radius); padding:16px; box-shadow:var(--pbi-shadow);">
+                <div style="font-size:0.82rem; font-weight:800; color:var(--blue-hero); margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                    <i class="fas fa-building"></i> أعلى عمارة تحقيقاً للإيراد
+                </div>
+                <div style="font-size:1.15rem; font-weight:900; color:var(--text-main);" id="decomp-kpi-top-bldg">-</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;" id="decomp-kpi-top-bldg-desc">-</div>
+            </div>
+
+            <!-- Card 4: Top Floor -->
+            <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--card-radius); padding:16px; box-shadow:var(--pbi-shadow);">
+                <div style="font-size:0.82rem; font-weight:800; color:#8b5cf6; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+                    <i class="fas fa-stairs"></i> أعلى دور تحقيقاً للإيراد
+                </div>
+                <div style="font-size:1.15rem; font-weight:900; color:var(--text-main);" id="decomp-kpi-top-floor">-</div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px;" id="decomp-kpi-top-floor-desc">-</div>
+            </div>
+        </div>
+
+        <!-- Header & Metric Control Bar -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; background:var(--card-bg); padding:16px 22px; border-radius:var(--card-radius); border:1px solid var(--border-color); box-shadow:var(--pbi-shadow); margin-bottom:18px;">
+            <div>
+                <h3 style="margin:0; font-size:1.15rem; font-weight:800; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-sitemap" style="color:var(--primary);"></i> شجرة التفكيك الهيكلي للأداء والتسعير
+                </h3>
+                <p style="margin:3px 0 0 0; font-size:0.83rem; color:var(--text-muted);">
+                    تتبع تفاعلي للمستويات: (النادي ← العمارة ← التصنيف ← الدور ← الوحدة)
+                </p>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <!-- Mode Toggle (Drilldown vs Full) -->
+                <div class="pbi-segmented">
+                    <button id="decomp-mode-drill" class="active" onclick="setDecompMode('drilldown')" title="استكشاف خطوة بخطوة بالضغط على العناصر">
+                        <i class="fas fa-hand-pointer"></i> استكشاف تدريجي
+                    </button>
+                    <button id="decomp-mode-full" onclick="setDecompMode('full')" title="عرض الشجرة بالكامل لجميع المستويات">
+                        <i class="fas fa-network-wired"></i> شجرة كاملة
+                    </button>
+                </div>
+
+                <!-- Metric Toggle -->
+                <div class="pbi-segmented">
+                    <button id="decomp-btn-rev" class="active" onclick="setDecompMetric('rev')">
+                        <i class="fas fa-coins"></i> الإيرادات
+                    </button>
+                    <button id="decomp-btn-count" onclick="setDecompMetric('count')">
+                        <i class="fas fa-users"></i> أعداد الحجوزات
+                    </button>
+                    <button id="decomp-btn-price" onclick="setDecompMetric('price')">
+                        <i class="fas fa-tag"></i> إجمالي السعر
+                    </button>
+                </div>
+
+                <!-- Price Category Slicer (shown when price metric is active) -->
+                <div id="decomp-price-type-wrapper" style="display:none; align-items:center; gap:6px;">
+                    <select id="decomp-price-type" onchange="setDecompPriceType(this.value)" style="background:var(--bg-main); color:var(--primary); border:2px solid var(--primary); padding:6px 12px; border-radius:8px; font-weight:800; font-size:0.85rem; outline:none; cursor:pointer;">
+                        <option value="military" selected>تسعير: عسكري</option>
+                        <option value="family">تسعير: عائلي</option>
+                        <option value="civilian_af">تسعير: مدني ق.م</option>
+                        <option value="civilian">تسعير: مدني عام</option>
+                    </select>
+                </div>
+
+                <button class="pbi-btn" onclick="resetDecompTree()" title="إعادة ضبط التفرع"><i class="fas fa-undo"></i> إعادة التفرع</button>
+            </div>
+        </div>
+
+        <!-- Decomposition Tree Canvas Card -->
+        <div class="decomp-wrapper">
+            <div class="decomp-canvas-container" id="decompCanvasContainer">
+                <svg id="decomp-svg"></svg>
+                <div class="decomp-tree-columns" id="decompTreeColumns">
+                    <!-- Columns rendered dynamically by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Row: Top 10 Units Full Width -->
+        <div class="pbi-chart-card" style="margin-top:20px;">
+            <div class="chart-card-header">
+                <h4 id="topUnitsChartTitle"><i class="fas fa-trophy" style="color:#f59e0b;"></i> أكثر 10 وحدات تميزاً</h4>
+                <span class="chart-legend-badge" id="topUnitsBadge">حسب المقياس المختار</span>
+            </div>
+            <div id="topUnitsChart"></div>
+        </div>
+
+    </div>
+
+    <!-- Backdrop Overlay for Filter Pane (No blur, transparent overlay) -->
     <div id="filter-backdrop" onclick="toggleFilterPane(false)"></div>
 
     <!-- Floating & Draggable Filter Pane -->
@@ -946,11 +1196,32 @@
 
         <div class="filter-pane-body">
             
+            <!-- Slicer: Status & Payment Method -->
+            <div class="filter-section-title"><i class="fas fa-check-double"></i> حالة الحجز والسداد (Slicer)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="filter-field">
+                    <label>حالة الحجز</label>
+                    <select id="status" onchange="fetchData()" style="border: 2px solid var(--primary);">
+                        <option value="confirmed" selected>مؤكد ومكتمل (المالي)</option>
+                        <option value="unconfirmed">غير مؤكد (معلق)</option>
+                        <option value="all">كافة الحالات (الكل)</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label>حالة السداد</label>
+                    <select id="pay_status" onchange="fetchData()">
+                        <option value="all" selected>كافة طرق السداد</option>
+                        <option value="paid">مسدد (فيزا + بنكي)</option>
+                        <option value="unpaid">غير مسدد / نقدي</option>
+                    </select>
+                </div>
+            </div>
+
             <!-- Basis -->
             <div class="filter-section-title"><i class="fas fa-stopwatch"></i> أساس الفلترة التاريخية</div>
             <div class="filter-field">
                 <label>المعيار الزمني للبحث</label>
-                <select id="date_type" style="border: 2px solid var(--primary);">
+                <select id="date_type" onchange="fetchData()" style="border: 2px solid var(--primary);">
                     <option value="record_date" selected>تاريخ التعاقد / الإضافة (مالي ومطابق للتقارير)</option>
                     <option value="start_date">تاريخ بداية الإقامة / الفوج (تشغيلي)</option>
                 </select>
@@ -961,7 +1232,7 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="filter-field">
                     <label>السنة</label>
-                    <select id="year">
+                    <select id="year" onchange="fetchData()">
                         <option value="all">كافة السنوات</option>
                         {% for y in years %}
                         <option value="{{ y }}">{{ y }}</option>
@@ -970,7 +1241,7 @@
                 </div>
                 <div class="filter-field">
                     <label>الشهر</label>
-                    <select id="month">
+                    <select id="month" onchange="fetchData()">
                         <option value="all">كافة الشهور</option>
                         <option value="1">يناير (1)</option>
                         <option value="2">فبراير (2)</option>
@@ -991,17 +1262,17 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="filter-field">
                     <label>من تاريخ</label>
-                    <input type="date" id="start_date">
+                    <input type="date" id="start_date" onchange="fetchData()">
                 </div>
                 <div class="filter-field">
                     <label>إلى تاريخ</label>
-                    <input type="date" id="end_date">
+                    <input type="date" id="end_date" onchange="fetchData()">
                 </div>
             </div>
 
             <div class="filter-field">
                 <label>الفوج / الأسبوع</label>
-                <select id="period_id">
+                <select id="period_id" onchange="fetchData()">
                     <option value="all">كافة الأفواج</option>
                     {% for p in periods %}
                     <option value="{{ p.id }}">{{ p.name }} ({{ p.start_date|date:"Y-m-d" }})</option>
@@ -1013,7 +1284,7 @@
             <div class="filter-section-title"><i class="fas fa-hotel"></i> الأندية والتصنيفات</div>
             <div class="filter-field">
                 <label>النادي</label>
-                <select id="club_id">
+                <select id="club_id" onchange="fetchData()">
                     <option value="all">كافة الأندية</option>
                     {% for c in clubs %}
                     <option value="{{ c.id }}">{{ c.name }}</option>
@@ -1023,7 +1294,7 @@
 
             <div class="filter-field">
                 <label>تصنيف الوحدة</label>
-                <select id="classification_id">
+                <select id="classification_id" onchange="fetchData()">
                     <option value="all">كافة التصنيفات</option>
                     {% for cls in classifications %}
                     <option value="{{ cls }}">{{ cls }}</option>
@@ -1035,7 +1306,7 @@
             <div class="filter-section-title"><i class="fas fa-user-tag"></i> نوع الحجز والأعضاء</div>
             <div class="filter-field">
                 <label>نوع الحجز</label>
-                <select id="booking_type">
+                <select id="booking_type" onchange="fetchData()">
                     <option value="all">كافة أنواع الحجز</option>
                     {% for k, v in booking_types %}
                     <option value="{{ k }}">{{ v }}</option>
@@ -1045,7 +1316,7 @@
 
             <div class="filter-field">
                 <label>نوع الشخص</label>
-                <select id="person_type">
+                <select id="person_type" onchange="fetchData()">
                     <option value="all">كافة الفئات</option>
                     {% for k, v in person_types %}
                     <option value="{{ k }}">{{ v }}</option>
@@ -1056,7 +1327,7 @@
         </div>
 
         <div class="filter-pane-footer">
-            <button class="btn-apply-filters" onclick="applyAndCloseFilters()"><i class="fas fa-check"></i> تطبيق الفلاتر</button>
+            <button class="btn-apply-filters" onclick="toggleFilterPane(false)"><i class="fas fa-check"></i> إغلاق لوحة الفلاتر</button>
             <button class="btn-reset-filters" onclick="clearFilters()"><i class="fas fa-undo"></i> إعادة ضبط</button>
         </div>
     </div>
@@ -1071,18 +1342,43 @@
     let currentTemporalGranularity = 'year'; // 'year' or 'month'
     let charts = {};
 
-    // Formatters
+    // Formatters with authentic Arabic numerals and strictly correct RTL order (Number on right, currency on left)
+    function toArabicDigits(val) {
+        if (val === null || val === undefined) return '';
+        const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        return String(val)
+            .replace(/[0-9]/g, d => arabicDigits[+d])
+            .replace(/\./g, '٫')
+            .replace(/,/g, '٬');
+    }
+
     function formatCurrency(num) {
-        return new Intl.NumberFormat('ar-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(num || 0);
+        const val = Math.round(num || 0);
+        return '\u200F' + toArabicDigits(val.toLocaleString('en-US')) + ' ج.م';
     }
+
     function formatShortCurrency(num) {
-        if (!num) return '0 ج.م';
-        if (num >= 1000000) return (num / 1000000).toFixed(1) + ' م';
-        if (num >= 1000) return (num / 1000).toFixed(0) + ' ك';
-        return Math.round(num).toLocaleString('ar-EG');
+        if (!num) return '\u200F' + toArabicDigits(0) + ' ج.م';
+        if (num >= 1000000) {
+            const val = (num / 1000000).toFixed(1);
+            return '\u200F' + toArabicDigits(val) + ' مليون ج.م';
+        }
+        if (num >= 1000) {
+            const val = (num / 1000).toFixed(0);
+            return '\u200F' + toArabicDigits(val) + ' ألف ج.م';
+        }
+        return '\u200F' + toArabicDigits(Math.round(num).toLocaleString('en-US')) + ' ج.م';
     }
+
+    function formatShortNumber(num) {
+        if (!num) return '\u200F' + toArabicDigits(0);
+        if (num >= 1000000) return '\u200F' + toArabicDigits((num / 1000000).toFixed(1)) + ' مليون';
+        if (num >= 1000) return '\u200F' + toArabicDigits((num / 1000).toFixed(0)) + ' ألف';
+        return '\u200F' + toArabicDigits(Math.round(num).toLocaleString('en-US'));
+    }
+
     function formatCount(num) {
-        return new Intl.NumberFormat('ar-EG').format(num || 0);
+        return '\u200F' + toArabicDigits(Math.round(num || 0).toLocaleString('en-US'));
     }
 
     // Helper: generate unified monochrome blue shades and highlight max/outlier value
@@ -1098,7 +1394,12 @@
         btn.classList.add('active');
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         document.getElementById('tab-' + tabId).classList.add('active');
-        setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 120);
+        setTimeout(() => { 
+            window.dispatchEvent(new Event('resize')); 
+            if (tabId === 'decomp') {
+                drawDecompCurves();
+            }
+        }, 120);
     }
 
     // Switch View Mode
@@ -1269,7 +1570,15 @@
     }
 
     function removeFilter(fieldId) {
-        document.getElementById(fieldId).value = (fieldId.includes('date') && fieldId !== 'date_type') ? '' : 'all';
+        if (fieldId === 'status') {
+            document.getElementById(fieldId).value = 'confirmed';
+        } else if (fieldId === 'pay_status') {
+            document.getElementById(fieldId).value = 'all';
+        } else if (fieldId.includes('date') && fieldId !== 'date_type') {
+            document.getElementById(fieldId).value = '';
+        } else {
+            document.getElementById(fieldId).value = 'all';
+        }
         fetchData();
     }
 
@@ -1282,6 +1591,20 @@
 
         const dateType = document.getElementById('date_type').value;
         chips.push(`<span class="pbi-filter-chip"><i class="fas fa-tag"></i> المعيار: ${dateType === 'record_date' ? 'مالي (التعاقد)' : 'تشغيلي (الإقامة)'}</span>`);
+
+        const statusEl = document.getElementById('status');
+        if (statusEl && statusEl.value !== 'confirmed') {
+            const statusMap = { 'unconfirmed': 'غير مؤكد (معلق)', 'all': 'كافة الحالات' };
+            chips.push(`<span class="pbi-filter-chip">حالة الحجز: ${statusMap[statusEl.value] || statusEl.value} <span class="chip-remove" onclick="removeFilter('status')">&times;</span></span>`);
+            count++;
+        }
+
+        const payStatusEl = document.getElementById('pay_status');
+        if (payStatusEl && payStatusEl.value !== 'all') {
+            const payMap = { 'paid': 'مسدد فقط', 'unpaid': 'غير مسدد' };
+            chips.push(`<span class="pbi-filter-chip">حالة السداد: ${payMap[payStatusEl.value] || payStatusEl.value} <span class="chip-remove" onclick="removeFilter('pay_status')">&times;</span></span>`);
+            count++;
+        }
 
         const year = document.getElementById('year').value;
         if (year !== 'all') { 
@@ -1349,6 +1672,8 @@
         document.getElementById('classification_id').value = 'all';
         document.getElementById('booking_type').value = 'all';
         document.getElementById('person_type').value = 'all';
+        if (document.getElementById('status')) document.getElementById('status').value = 'confirmed';
+        if (document.getElementById('pay_status')) document.getElementById('pay_status').value = 'all';
         applyAndCloseFilters();
     }
 
@@ -1444,7 +1769,10 @@
                 axisTicks: { show: false },
                 labels: { style: { fontSize: '10.5px', fontWeight: 'bold', colors: axisColor } }
             },
-            yaxis: { show: false },
+            yaxis: { 
+                show: false,
+                max: function(m) { return m > 0 ? m * 1.3 : 10; }
+            },
             colors: stdColors,
             plotOptions: {
                 bar: {
@@ -1456,9 +1784,9 @@
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -16,
+                offsetY: -20,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '10.5px', fontWeight: 'bold', colors: [textColor] }
+                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1493,7 +1821,10 @@
                 axisTicks: { show: false },
                 labels: { style: { fontSize: '10px', fontWeight: 'bold', colors: axisColor } }
             },
-            yaxis: { show: false },
+            yaxis: { 
+                show: false,
+                max: function(m) { return m > 0 ? m * 1.3 : 10; }
+            },
             colors: armyColors,
             plotOptions: {
                 bar: {
@@ -1505,9 +1836,9 @@
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -16,
+                offsetY: -20,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '10.5px', fontWeight: 'bold', colors: [textColor] }
+                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1636,7 +1967,10 @@
                 axisTicks: { show: false },
                 labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
             },
-            yaxis: { show: false },
+            yaxis: { 
+                show: false,
+                max: function(m) { return m > 0 ? m * 1.25 : 10; }
+            },
             colors: clubColors,
             plotOptions: {
                 bar: {
@@ -1648,9 +1982,9 @@
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -18,
+                offsetY: -22,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
+                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1716,7 +2050,10 @@
                 axisTicks: { show: false },
                 labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
             },
-            yaxis: { show: false },
+            yaxis: { 
+                show: false,
+                max: function(m) { return m > 0 ? m * 1.25 : 10; }
+            },
             colors: ptColors,
             plotOptions: {
                 bar: {
@@ -1728,9 +2065,9 @@
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -18,
+                offsetY: -22,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
+                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
@@ -1747,6 +2084,7 @@
             chart: { type: 'bar', height: 320, toolbar: { show: false } },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
             xaxis: {
+                max: function(m) { return m > 0 ? m * 1.35 : 10; },
                 categories: armyLabels,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
@@ -1762,14 +2100,15 @@
                     distributed: true,
                     borderRadius: 6,
                     barHeight: '55%',
-                    dataLabels: { position: 'right' }
+                    dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
-                offsetX: 10,
+                textAnchor: 'start',
+                offsetX: 14,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '11px', fontWeight: 'bold', colors: [textColor] }
+                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
@@ -1814,7 +2153,10 @@
                     axisTicks: { show: false },
                     labels: { style: { fontSize: '14px', fontWeight: '800', colors: axisColor } }
                 },
-                yaxis: { show: false },
+                yaxis: { 
+                    show: false,
+                    max: function(m) { return m > 0 ? m * 1.25 : 10; }
+                },
                 colors: yearColors,
                 plotOptions: { 
                     bar: { 
@@ -1830,7 +2172,7 @@
                         return isRev ? formatCurrency(val) : formatCount(val) + ' حجز';
                     },
                     offsetY: -22,
-                    style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
+                    style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
                 },
                 legend: { show: false },
                 tooltip: {
@@ -1899,6 +2241,559 @@
         }
     }
 
+    // ==================== TAB 4: DECOMPOSITION TREE & PRICING MATRIX ====================
+    let currentDecompMetric = 'rev'; // 'rev', 'count', or 'price'
+    let currentDecompPriceType = 'military'; // 'military', 'family', 'civilian_af', 'civilian'
+    let currentDecompMode = 'drilldown'; // 'drilldown' or 'full'
+    let decompSelected = {
+        club: null,
+        building: null,
+        classification: null,
+        floor: null
+    };
+
+    const FLOOR_ORDER = {
+        'ارضي': 0, 'أرضي': 0, 'بدروم': -1,
+        'اول': 1, 'أول': 1,
+        'ثانى': 2, 'ثاني': 2,
+        'ثالث': 3,
+        'رابع': 4,
+        'خامس': 5,
+        'سادس': 6,
+        'سابع': 7,
+        'ثامن': 8,
+        'تاسع': 9,
+        'عاشر': 10,
+        'حادي عشر': 11, 'ثاني عشر': 12, 'روف': 99
+    };
+
+    function getFloorRank(label) {
+        if (!label) return 999;
+        const clean = label.trim().toLowerCase();
+        for (let key in FLOOR_ORDER) {
+            if (clean.includes(key)) return FLOOR_ORDER[key];
+        }
+        const num = clean.match(/\d+/);
+        return num ? parseInt(num[0], 10) : 500;
+    }
+
+    function getBuildingRank(name) {
+        if (!name) return 999;
+        const clean = name.trim();
+        const num = clean.match(/\d+/);
+        if (num) return parseInt(num[0], 10);
+        if (clean.includes('فندق')) return 1000;
+        return 500;
+    }
+
+    function setDecompMode(mode) {
+        currentDecompMode = mode;
+        document.getElementById('decomp-mode-drill').classList.toggle('active', mode === 'drilldown');
+        document.getElementById('decomp-mode-full').classList.toggle('active', mode === 'full');
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+        }
+    }
+
+    function setDecompMetric(metric) {
+        currentDecompMetric = metric;
+        document.getElementById('decomp-btn-rev').classList.toggle('active', metric === 'rev');
+        document.getElementById('decomp-btn-count').classList.toggle('active', metric === 'count');
+        document.getElementById('decomp-btn-price').classList.toggle('active', metric === 'price');
+        
+        const priceWrapper = document.getElementById('decomp-price-type-wrapper');
+        if (priceWrapper) {
+            priceWrapper.style.display = metric === 'price' ? 'inline-flex' : 'none';
+        }
+
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+            renderTopUnitsChart(currentData.charts.decomp_data);
+            renderDecompKPIs(currentData.charts.decomp_data);
+        }
+    }
+
+    function setDecompPriceType(val) {
+        currentDecompPriceType = val;
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+            renderTopUnitsChart(currentData.charts.decomp_data);
+        }
+    }
+
+    function resetDecompTree() {
+        decompSelected = { club: null, building: null, classification: null, floor: null };
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+            renderTopUnitsChart(currentData.charts.decomp_data);
+            renderDecompKPIs(currentData.charts.decomp_data);
+        }
+    }
+
+    function formatDecompVal(val) {
+        if (currentDecompMetric === 'rev') return formatShortCurrency(val);
+        if (currentDecompMetric === 'count') return formatCount(val) + ' حجز';
+        return formatCurrency(Math.round(val));
+    }
+
+    function computeNodeMetric(rows) {
+        if (currentDecompMetric === 'rev') {
+            return rows.reduce((s, r) => s + (r.rev || 0), 0);
+        }
+        if (currentDecompMetric === 'count') {
+            return rows.reduce((s, r) => s + (r.count || 0), 0);
+        }
+        // Total price for selected price category
+        return rows.reduce((s, r) => {
+            const p = (r.prices && r.prices[currentDecompPriceType]) ? r.prices[currentDecompPriceType] : 0;
+            return s + p;
+        }, 0);
+    }
+
+    function renderDecompTree(dataRows) {
+        const container = document.getElementById('decompTreeColumns');
+        if (!container) return;
+        if (!dataRows || dataRows.length === 0) {
+            container.innerHTML = '<div style="padding:40px; text-align:center; color:var(--text-muted); font-size:1.1rem; width:100%;"><i class="fas fa-info-circle"></i> لا توجد بيانات متاحة وفق الفلاتر الحالية</div>';
+            const svg = document.getElementById('decomp-svg');
+            if (svg) svg.innerHTML = '';
+            return;
+        }
+
+        // Level 0: Clubs
+        const clubMap = {};
+        dataRows.forEach(r => {
+            const k = r.club || 'غير محدد';
+            if (!clubMap[k]) clubMap[k] = [];
+            clubMap[k].push(r);
+        });
+
+        const clubList = Object.keys(clubMap).map(name => {
+            const rows = clubMap[name];
+            return {
+                name: name,
+                val: computeNodeMetric(rows),
+                rows: rows
+            };
+        }).sort((a, b) => b.val - a.val);
+
+        if (!decompSelected.club || !clubMap[decompSelected.club]) {
+            decompSelected.club = clubList[0] ? clubList[0].name : null;
+        }
+
+        // Level 1: Buildings
+        let bldgList = [];
+        let bldgMap = {};
+        if (decompSelected.club && clubMap[decompSelected.club]) {
+            const filteredRows = clubMap[decompSelected.club];
+            filteredRows.forEach(r => {
+                const k = r.building || 'غير محدد';
+                if (!bldgMap[k]) bldgMap[k] = [];
+                bldgMap[k].push(r);
+            });
+            bldgList = Object.keys(bldgMap).map(name => {
+                const rows = bldgMap[name];
+                return {
+                    name: name,
+                    val: computeNodeMetric(rows),
+                    rows: rows
+                };
+            }).sort((a, b) => getBuildingRank(a.name) - getBuildingRank(b.name));
+
+            if (currentDecompMode === 'full' && (!decompSelected.building || !bldgMap[decompSelected.building])) {
+                decompSelected.building = bldgList[0] ? bldgList[0].name : null;
+            }
+        }
+
+        // Level 2: Classification
+        let clsList = [];
+        let clsMap = {};
+        if (decompSelected.building && bldgMap[decompSelected.building]) {
+            const filteredRows = bldgMap[decompSelected.building];
+            filteredRows.forEach(r => {
+                const k = r.classification || 'غير مصنف';
+                if (!clsMap[k]) clsMap[k] = [];
+                clsMap[k].push(r);
+            });
+            clsList = Object.keys(clsMap).map(name => {
+                const rows = clsMap[name];
+                return {
+                    name: name,
+                    val: computeNodeMetric(rows),
+                    rows: rows
+                };
+            }).sort((a, b) => b.val - a.val);
+
+            if (currentDecompMode === 'full' && (!decompSelected.classification || !clsMap[decompSelected.classification])) {
+                decompSelected.classification = clsList[0] ? clsList[0].name : null;
+            }
+        }
+
+        // Level 3: Floor
+        let floorList = [];
+        let floorMap = {};
+        if (decompSelected.classification && clsMap[decompSelected.classification]) {
+            const filteredRows = clsMap[decompSelected.classification];
+            filteredRows.forEach(r => {
+                const k = r.floor || 'غير محدد';
+                if (!floorMap[k]) floorMap[k] = [];
+                floorMap[k].push(r);
+            });
+            floorList = Object.keys(floorMap).map(name => {
+                const rows = floorMap[name];
+                return {
+                    name: name,
+                    val: computeNodeMetric(rows),
+                    rows: rows
+                };
+            }).sort((a, b) => getFloorRank(a.name) - getFloorRank(b.name));
+
+            if (currentDecompMode === 'full' && (!decompSelected.floor || !floorMap[decompSelected.floor])) {
+                decompSelected.floor = floorList[0] ? floorList[0].name : null;
+            }
+        }
+
+        // Level 4: Units
+        let unitList = [];
+        if (decompSelected.floor && floorMap[decompSelected.floor]) {
+            const filteredRows = floorMap[decompSelected.floor];
+            const uMap = {};
+            filteredRows.forEach(r => {
+                const k = 'وحدة ' + (r.unit_no || r.unit_id);
+                if (!uMap[k]) uMap[k] = [];
+                uMap[k].push(r);
+            });
+            unitList = Object.keys(uMap).map(name => {
+                const rows = uMap[name];
+                return {
+                    name: name,
+                    val: computeNodeMetric(rows),
+                    unit_id: rows[0].unit_id,
+                    rows: rows
+                };
+            }).sort((a, b) => {
+                const nA = parseInt(a.name.replace(/\D/g, ''), 10) || 0;
+                const nB = parseInt(b.name.replace(/\D/g, ''), 10) || 0;
+                return nA - nB;
+            });
+        }
+
+        // Helper to generate a column HTML
+        function renderCol(colIdx, title, icon, items, selectedKey, onSelectName) {
+            if (!items || items.length === 0) return '';
+            const maxVal = Math.max(...items.map(i => i.val), 1);
+            let html = `
+            <div class="decomp-col" data-col="${colIdx}">
+                <div class="decomp-col-header">
+                    <span><i class="${icon}"></i> ${title}</span>
+                    <span style="font-size:0.75rem; opacity:0.85;">(${items.length})</span>
+                </div>
+                <div class="decomp-node-list">
+            `;
+            items.forEach((item, idx) => {
+                const isActive = item.name === selectedKey;
+                const pct = Math.max(5, Math.min(100, Math.round((item.val / maxVal) * 100)));
+                const safeName = item.name.replace(/'/g, "\\'");
+                html += `
+                <div class="decomp-node ${isActive ? 'active' : ''}" id="decomp-node-${colIdx}-${idx}" onclick="${onSelectName}('${safeName}')">
+                    <div class="decomp-node-title" title="${item.name}">${item.name}</div>
+                    <div class="decomp-node-val">
+                        <span>${formatDecompVal(item.val)}</span>
+                        <span style="font-size:0.72rem; color:var(--text-muted);">${pct}%</span>
+                    </div>
+                    <div class="decomp-split-bar">
+                        <div class="decomp-split-fill" style="width:${pct}%;"></div>
+                    </div>
+                </div>
+                `;
+            });
+            html += `
+                </div>
+            </div>
+            `;
+            return html;
+        }
+
+        let columnsHtml = '';
+        columnsHtml += renderCol(0, 'النادي', 'fas fa-hotel', clubList, decompSelected.club, 'selectDecompClub');
+        if (bldgList.length > 0) {
+            columnsHtml += renderCol(1, 'العمارة', 'fas fa-building', bldgList, decompSelected.building, 'selectDecompBuilding');
+        }
+        if (clsList.length > 0) {
+            columnsHtml += renderCol(2, 'التصنيف', 'fas fa-layer-group', clsList, decompSelected.classification, 'selectDecompClassification');
+        }
+        if (floorList.length > 0) {
+            columnsHtml += renderCol(3, 'الدور', 'fas fa-stairs', floorList, decompSelected.floor, 'selectDecompFloor');
+        }
+        if (unitList.length > 0) {
+            columnsHtml += renderCol(4, 'الوحدة', 'fas fa-door-open', unitList, null, 'selectDecompUnit');
+        }
+
+        container.innerHTML = columnsHtml;
+
+        // Schedule drawing connecting curves
+        requestAnimationFrame(() => {
+            setTimeout(drawDecompCurves, 60);
+        });
+    }
+
+    function selectDecompClub(clubName) {
+        decompSelected.club = clubName;
+        decompSelected.building = null;
+        decompSelected.classification = null;
+        decompSelected.floor = null;
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+            renderTopUnitsChart(currentData.charts.decomp_data);
+            renderDecompKPIs(currentData.charts.decomp_data);
+        }
+    }
+
+    function selectDecompBuilding(bldgName) {
+        decompSelected.building = bldgName;
+        decompSelected.classification = null;
+        decompSelected.floor = null;
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+            renderTopUnitsChart(currentData.charts.decomp_data);
+            renderDecompKPIs(currentData.charts.decomp_data);
+        }
+    }
+
+    function selectDecompClassification(clsName) {
+        decompSelected.classification = clsName;
+        decompSelected.floor = null;
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+        }
+    }
+
+    function selectDecompFloor(floorName) {
+        decompSelected.floor = floorName;
+        if (currentData && currentData.charts && currentData.charts.decomp_data) {
+            renderDecompTree(currentData.charts.decomp_data);
+        }
+    }
+
+    function selectDecompUnit(unitName) {
+        // unit selection
+    }
+
+    // Connect Active Parent Node to Child Column Nodes with Smooth Bezier Curves
+    function drawDecompCurves() {
+        const svg = document.getElementById('decomp-svg');
+        const container = document.getElementById('decompCanvasContainer');
+        if (!svg || !container) return;
+
+        svg.setAttribute('width', container.scrollWidth);
+        svg.setAttribute('height', container.scrollHeight);
+        svg.innerHTML = '';
+
+        const cols = document.querySelectorAll('.decomp-col');
+        if (cols.length < 2) return;
+
+        const containerRect = container.getBoundingClientRect();
+
+        for (let i = 0; i < cols.length - 1; i++) {
+            const parentCol = cols[i];
+            const childCol = cols[i + 1];
+            const activeParent = parentCol.querySelector('.decomp-node.active');
+            if (!activeParent) continue;
+
+            const pRect = activeParent.getBoundingClientRect();
+            // In RTL layout: parent is to the right, child is to the left.
+            const pX = (pRect.left - containerRect.left) + container.scrollLeft;
+            const pY = (pRect.top + pRect.height / 2 - containerRect.top) + container.scrollTop;
+
+            const childNodes = childCol.querySelectorAll('.decomp-node');
+            childNodes.forEach(child => {
+                const cRect = child.getBoundingClientRect();
+                const cX = (cRect.right - containerRect.left) + container.scrollLeft;
+                const cY = (cRect.top + cRect.height / 2 - containerRect.top) + container.scrollTop;
+
+                const dx = pX - cX;
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const d = `M ${pX} ${pY} C ${pX - dx * 0.5} ${pY}, ${cX + dx * 0.5} ${cY}, ${cX} ${cY}`;
+                path.setAttribute('d', d);
+                path.setAttribute('class', 'decomp-branch-line');
+                svg.appendChild(path);
+            });
+        }
+    }
+
+    // Top 10 Units Bar Chart
+    function renderTopUnitsChart(dataRows) {
+        if (!dataRows || dataRows.length === 0) return;
+        const isDark = document.body.classList.contains('dark-mode');
+        const textColor = isDark ? '#ffffff' : '#0f172a';
+        const axisColor = isDark ? '#ffffff' : '#334155';
+
+        const selectedClub = decompSelected.club;
+        const selectedBuilding = decompSelected.building;
+        let filteredRows = selectedClub ? dataRows.filter(r => r.club === selectedClub) : dataRows;
+        if (selectedBuilding) {
+            filteredRows = filteredRows.filter(r => r.building === selectedBuilding);
+        }
+
+        const uMap = {};
+        filteredRows.forEach(r => {
+            const k = `وحدة ${r.unit_no || r.unit_id} (${r.building}${!selectedClub ? ' - ' + r.club : ''})`;
+            if (!uMap[k]) uMap[k] = { name: k, rev: 0, count: 0, price: 0 };
+            uMap[k].rev += (r.rev || 0);
+            uMap[k].count += (r.count || 0);
+            const p = (r.prices && r.prices[currentDecompPriceType]) ? r.prices[currentDecompPriceType] : 0;
+            uMap[k].price += p;
+        });
+
+        let uList = Object.values(uMap);
+        if (currentDecompMetric === 'count') {
+            uList.sort((a, b) => b.count - a.count);
+        } else if (currentDecompMetric === 'price') {
+            uList.sort((a, b) => b.price - a.price);
+        } else {
+            uList.sort((a, b) => b.rev - a.rev);
+        }
+
+        const top10 = uList.slice(0, 10);
+        const cats = top10.map(u => u.name);
+        let vals;
+        if (currentDecompMetric === 'count') {
+            vals = top10.map(u => u.count);
+        } else if (currentDecompMetric === 'price') {
+            vals = top10.map(u => Math.round(u.price));
+        } else {
+            vals = top10.map(u => u.rev);
+        }
+
+        const titleEl = document.getElementById('topUnitsChartTitle');
+        if (titleEl) {
+            const scopeText = selectedBuilding 
+                ? `في ${selectedBuilding} (${selectedClub || ''})` 
+                : (selectedClub ? 'في ' + selectedClub : 'في كافة الأندية');
+            titleEl.innerHTML = `<i class="fas fa-trophy" style="color:#f59e0b;"></i> أكثر 10 وحدات تميزاً ${scopeText}`;
+        }
+
+        const badgeEl = document.getElementById('topUnitsBadge');
+        if (badgeEl) {
+            const priceNameMap = { 'military': 'عسكري', 'family': 'عائلي', 'civilian_af': 'مدني ق.م', 'civilian': 'مدني عام' };
+            badgeEl.textContent = currentDecompMetric === 'count' ? 'حسب أعداد الحجوزات' : (currentDecompMetric === 'price' ? `حسب سعر فئة (${priceNameMap[currentDecompPriceType]})` : 'حسب الإيراد المحصل');
+        }
+
+        const barColors = getShadesAndHighlight(vals, isDark ? '#38bdf8' : '#1d4ed8');
+
+        initChart('topUnitsChart', {
+            chart: { type: 'bar', height: 380, toolbar: { show: false } },
+            series: [{ name: currentDecompMetric === 'count' ? 'الحجوزات' : 'القيمة', data: vals }],
+            xaxis: {
+                max: function(m) { return m > 0 ? m * 1.35 : 10; },
+                categories: cats,
+                axisBorder: { show: false },
+                axisTicks: { show: false },
+                labels: { show: false }
+            },
+            yaxis: {
+                labels: { style: { fontSize: '12px', fontWeight: 'bold', colors: axisColor } }
+            },
+            colors: barColors,
+            plotOptions: {
+                bar: {
+                    horizontal: true,
+                    distributed: true,
+                    borderRadius: 6,
+                    barHeight: '55%',
+                    dataLabels: { position: 'top' }
+                }
+            },
+            dataLabels: {
+                enabled: true,
+                textAnchor: 'start',
+                offsetX: 14,
+                formatter: (val) => currentDecompMetric === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val),
+                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
+            },
+            legend: { show: false },
+            tooltip: {
+                y: {
+                    formatter: (val) => currentDecompMetric === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val)
+                }
+            }
+        });
+    }
+
+    // 4 KPIs above Decomposition Tree
+    function renderDecompKPIs(dataRows) {
+        if (!dataRows || dataRows.length === 0) return;
+        
+        let selectedClub = decompSelected.club;
+        if (!selectedClub) {
+            const cMap = {};
+            dataRows.forEach(r => {
+                cMap[r.club] = (cMap[r.club] || 0) + (r.rev || 0);
+            });
+            selectedClub = Object.entries(cMap).sort((a,b) => b[1] - a[1])[0]?.[0];
+        }
+
+        const clubRows = selectedClub ? dataRows.filter(r => r.club === selectedClub) : dataRows;
+        const selectedBuilding = decompSelected.building;
+        const scopedRows = selectedBuilding ? clubRows.filter(r => r.building === selectedBuilding) : clubRows;
+
+        const totalRev = scopedRows.reduce((s, r) => s + (r.rev || 0), 0);
+        const uniqueUnitsCount = scopedRows.length;
+        const revpau = uniqueUnitsCount > 0 ? (totalRev / uniqueUnitsCount) : 0;
+
+        // 1. RevPAU
+        document.getElementById('decomp-kpi-revpau').textContent = formatCurrency(Math.round(revpau));
+        document.getElementById('decomp-kpi-revpau-desc').textContent = selectedBuilding 
+            ? `متوسط إيراد الغرفة في (${selectedBuilding} - ${selectedClub})` 
+            : (selectedClub ? `متوسط إيراد الغرفة في (${selectedClub})` : 'لكافة الوحدات المتاحة');
+
+        // 2. Top Unit in selected scope
+        const sortedUnits = [...scopedRows].sort((a, b) => (b.rev || 0) - (a.rev || 0));
+        if (sortedUnits.length > 0 && sortedUnits[0].rev > 0) {
+            const topU = sortedUnits[0];
+            document.getElementById('decomp-kpi-top-unit').textContent = `وحدة ${topU.unit_no} (${topU.building})`;
+            document.getElementById('decomp-kpi-top-unit-desc').textContent = `${formatCurrency(topU.rev)} (${topU.count} حجز)`;
+        } else {
+            document.getElementById('decomp-kpi-top-unit').textContent = '-';
+            document.getElementById('decomp-kpi-top-unit-desc').textContent = 'لا توجد حجوزات';
+        }
+
+        // 3. Top Building Card
+        if (selectedBuilding) {
+            document.getElementById('decomp-kpi-top-bldg').textContent = selectedBuilding;
+            document.getElementById('decomp-kpi-top-bldg-desc').textContent = `العمارة المختارة - إجمالي الإيراد: ${formatShortCurrency(totalRev)}`;
+        } else {
+            const bMap = {};
+            clubRows.forEach(r => {
+                bMap[r.building] = (bMap[r.building] || 0) + (r.rev || 0);
+            });
+            const sortedBldgs = Object.entries(bMap).sort((a,b) => b[1] - a[1]);
+            if (sortedBldgs.length > 0 && sortedBldgs[0][1] > 0) {
+                document.getElementById('decomp-kpi-top-bldg').textContent = sortedBldgs[0][0];
+                document.getElementById('decomp-kpi-top-bldg-desc').textContent = `أعلى عمارة إيراداً: ${formatShortCurrency(sortedBldgs[0][1])}`;
+            } else {
+                document.getElementById('decomp-kpi-top-bldg').textContent = '-';
+                document.getElementById('decomp-kpi-top-bldg-desc').textContent = '-';
+            }
+        }
+
+        // 4. Top Floor in selected scope
+        const fMap = {};
+        scopedRows.forEach(r => {
+            fMap[r.floor] = (fMap[r.floor] || 0) + (r.rev || 0);
+        });
+        const sortedFloors = Object.entries(fMap).sort((a,b) => b[1] - a[1]);
+        if (sortedFloors.length > 0 && sortedFloors[0][1] > 0) {
+            document.getElementById('decomp-kpi-top-floor').textContent = sortedFloors[0][0];
+            document.getElementById('decomp-kpi-top-floor-desc').textContent = selectedBuilding 
+                ? `أعلى دور في (${selectedBuilding}) - ${formatShortCurrency(sortedFloors[0][1])}`
+                : `أعلى دور في (${selectedClub}) - ${formatShortCurrency(sortedFloors[0][1])}`;
+        } else {
+            document.getElementById('decomp-kpi-top-floor').textContent = '-';
+            document.getElementById('decomp-kpi-top-floor-desc').textContent = '-';
+        }
+    }
+
     // Master Render All
     function renderAll(data) {
         renderExecutiveKPIs(data);
@@ -1906,6 +2801,11 @@
         renderMainCharts(data);
         renderDeepDiveCharts(data);
         renderTemporalChart(data);
+        if (data.charts && data.charts.decomp_data) {
+            renderDecompTree(data.charts.decomp_data);
+            renderTopUnitsChart(data.charts.decomp_data);
+            renderDecompKPIs(data.charts.decomp_data);
+        }
     }
 
     // Main API Fetcher
@@ -1922,6 +2822,8 @@
             booking_type: document.getElementById('booking_type').value,
             person_type: document.getElementById('person_type').value,
             period_id: document.getElementById('period_id').value,
+            status: document.getElementById('status') ? document.getElementById('status').value : 'confirmed',
+            pay_status: document.getElementById('pay_status') ? document.getElementById('pay_status').value : 'all',
             _t: new Date().getTime()
         });
 
@@ -1935,6 +2837,11 @@
                 console.error(err);
             });
     }
+
+    // Window resize handler for smooth curve adjustment
+    window.addEventListener('resize', () => {
+        setTimeout(drawDecompCurves, 60);
+    });
 
     // Auto-fetch on DOM ready
     document.addEventListener('DOMContentLoaded', () => {

@@ -2,10 +2,11 @@ import json
 from django.views.generic import TemplateView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Count, Sum, Q
+from django.db.models import Count, Sum, Avg, Q
 from django.db.models.functions import TruncMonth, TruncYear
+from collections import defaultdict
 from bookings.models import Booking, PersonTypeChoices, BookingType
-from inventory.models import Club, Unit, Period
+from inventory.models import Club, Unit, Period, PricingRule
 
 class AnalyticsDashboardView(TemplateView):
     template_name = "admin/analytics_dashboard.html"
@@ -39,6 +40,8 @@ class AnalyticsDataApiView(APIView):
         booking_type = request.query_params.get('booking_type')
         period_id = request.query_params.get('period_id')
         month = request.query_params.get('month')
+        status_param = request.query_params.get('status', 'confirmed')
+        pay_status = request.query_params.get('pay_status', 'all')
         
         # Apply date filters according to date_type
         if date_type == 'record_date':
@@ -73,10 +76,20 @@ class AnalyticsDataApiView(APIView):
         if period_id and period_id != 'all':
             qs = qs.filter(period_id=period_id)
 
-        total_bookings = qs.filter(status__in=['مؤكد', 'مكتمل']).count()
-        # Revenue should only count confirmed/completed bookings!
-        total_revenue = qs.filter(status__in=['مؤكد', 'مكتمل']).aggregate(sum=Sum('total_price'))['sum'] or 0
-        total_paid_revenue = qs.filter(status__in=['مؤكد', 'مكتمل']).aggregate(sum=Sum('total_price'))['sum'] or 0
+        # Slicer: Booking status & Payment method
+        if status_param == 'confirmed':
+            qs = qs.filter(status__in=['مؤكد', 'مكتمل'])
+        elif status_param == 'unconfirmed':
+            qs = qs.filter(status='غير مؤكد')
+
+        if pay_status == 'paid':
+            qs = qs.filter(pay_method__in=[1, 2])
+        elif pay_status == 'unpaid':
+            qs = qs.filter(pay_method__in=[0, None])
+
+        total_bookings = qs.count()
+        total_revenue = qs.aggregate(sum=Sum('total_price'))['sum'] or 0
+        total_paid_revenue = float(total_revenue)
 
         tree_data = list(qs.values('booking_type', 'status', 'person_type', 'army_region', 'pay_method', 'guest_id_no', 'guest_name', 'unit__allocation')
                            .annotate(count=Count('id'), rev=Sum('total_price')))
@@ -109,17 +122,10 @@ class AnalyticsDataApiView(APIView):
             pm = int(item.get('pay_method') or 0)
             gid = item.get('guest_id_no') or ''
             
-            raw_c = item['count']
-            raw_r = float(item['rev'] or 0)
-            
-            # Is it confirmed/completed?
-            is_confirmed = st in ['مؤكد', 'مكتمل']
-            
-            # Only accumulate counts & revenues for the main charts if confirmed
-            c = raw_c if is_confirmed else 0
-            r = raw_r if is_confirmed else 0.0
+            c = item['count']
+            r = float(item['rev'] or 0)
 
-            # 1. Global Person Types (Main Charts) - confirmed only
+            # 1. Global Person Types
             if pt in ['CIVILIAN_GENERAL', 'CIVILIAN_AF']: 
                 tree['global_pt']['civ']['c'] += c
                 tree['global_pt']['civ']['r'] += r
@@ -136,16 +142,16 @@ class AnalyticsDataApiView(APIView):
                 tree['global_pt']['vet']['c'] += c
                 tree['global_pt']['vet']['r'] += r
 
-            # 2. Payments - we use raw_c and raw_r because "Unpaid" implies unconfirmed, and they need to see how many unpaid there are!
+            # 2. Payments (Guaranteed 100% mathematical match with total_bookings!)
             if pm == 1:
-                tree['payments']['visa']['c'] += raw_c
-                tree['payments']['visa']['r'] += raw_r
+                tree['payments']['visa']['c'] += c
+                tree['payments']['visa']['r'] += r
             elif pm == 2:
-                tree['payments']['bank']['c'] += raw_c
-                tree['payments']['bank']['r'] += raw_r
+                tree['payments']['bank']['c'] += c
+                tree['payments']['bank']['r'] += r
             else:
-                tree['payments']['unpaid']['c'] += raw_c
-                tree['payments']['unpaid']['r'] += raw_r
+                tree['payments']['unpaid']['c'] += c
+                tree['payments']['unpaid']['r'] += r
 
             # 3. Booking Types
             if bt == BookingType.STANDARD:
@@ -181,17 +187,17 @@ class AnalyticsDataApiView(APIView):
                 tree['lottery']['t']['c'] += c
                 tree['lottery']['t']['r'] += r
                 
-                # Lottery sub breakdown needs raw values to show Unconfirmed
-                sub = 'confirmed' if is_confirmed else 'unconfirmed'
-                tree['lottery'][sub]['t']['c'] += raw_c
-                tree['lottery'][sub]['t']['r'] += raw_r
+                is_conf = st in ['مؤكد', 'مكتمل']
+                sub = 'confirmed' if is_conf else 'unconfirmed'
+                tree['lottery'][sub]['t']['c'] += c
+                tree['lottery'][sub]['t']['r'] += r
                 
                 if pt == 'MILITARY': 
-                    tree['lottery'][sub]['mil']['c'] += raw_c
-                    tree['lottery'][sub]['mil']['r'] += raw_r
+                    tree['lottery'][sub]['mil']['c'] += c
+                    tree['lottery'][sub]['mil']['r'] += r
                 elif pt == 'FAMILY_MEMBER': 
-                    tree['lottery'][sub]['fam']['c'] += raw_c
-                    tree['lottery'][sub]['fam']['r'] += raw_r
+                    tree['lottery'][sub]['fam']['c'] += c
+                    tree['lottery'][sub]['fam']['r'] += r
                 
             elif bt == BookingType.ALLOCATIONS:
                 alloc_type = item.get('unit__allocation') or ''
@@ -213,21 +219,30 @@ class AnalyticsDataApiView(APIView):
                         tree['allocations']['permanent']['c'] += c
                         tree['allocations']['permanent']['r'] += r
 
-        # Chart Data (Only count confirmed/completed for revenue charts)
-        qs_confirmed = qs.filter(status__in=['مؤكد', 'مكتمل'])
-        club_rev = list(qs_confirmed.values('unit__floor__building__club__name')
+        # Chart Data
+        club_rev = list(qs.values('unit__floor__building__club__name')
                           .annotate(rev=Sum('total_price'), count=Count('id'))
                           .order_by('-rev'))
         
         trend_field = 'record_date' if date_type == 'record_date' else 'start_date'
-        trend = list(qs_confirmed.filter(**{f"{trend_field}__isnull": False})
+        trend = list(qs.filter(**{f"{trend_field}__isnull": False})
                        .annotate(month=TruncMonth(trend_field))
                        .values('month')
                        .annotate(rev=Sum('total_price'), count=Count('id'))
                        .order_by('month'))
 
         # Multi-year comparison respecting filters
-        qs_yearly = Booking.objects.exclude(status='ملغي').filter(status__in=['مؤكد', 'مكتمل'])
+        qs_yearly = Booking.objects.exclude(status='ملغي')
+        if status_param == 'confirmed':
+            qs_yearly = qs_yearly.filter(status__in=['مؤكد', 'مكتمل'])
+        elif status_param == 'unconfirmed':
+            qs_yearly = qs_yearly.filter(status='غير مؤكد')
+
+        if pay_status == 'paid':
+            qs_yearly = qs_yearly.filter(pay_method__in=[1, 2])
+        elif pay_status == 'unpaid':
+            qs_yearly = qs_yearly.filter(pay_method__in=[0, None])
+
         if club_id and club_id != 'all':
             qs_yearly = qs_yearly.filter(unit__floor__building__club_id=club_id)
         if classification_id and classification_id != 'all':
@@ -252,11 +267,94 @@ class AnalyticsDataApiView(APIView):
                     'count': r['count']
                 })
 
+        # Decomposition Tree Hierarchical Breakdown: Club -> Building -> Classification -> Floor -> Unit
+        # Cache pricing rules for quick unit-level price matching
+        rules_by_club = defaultdict(list)
+        for r in PricingRule.objects.prefetch_related('units', 'buildings').all():
+            for c in r.clubs.all():
+                rules_by_club[c.id].append(r)
+
+        booking_stats = {
+            r['unit_id']: {'count': r['count'], 'rev': float(r['rev'] or 0)}
+            for r in qs.values('unit_id').annotate(count=Count('id'), rev=Sum('total_price'))
+        }
+
+        all_units = Unit.objects.select_related('floor__building__club').all()
+        decomp_data = []
+        for u in all_units:
+            club_id = u.floor.building.club_id
+            bldg_id = u.floor.building_id
+            rules = rules_by_club[club_id]
+            
+            prices = {'military': 0.0, 'family': 0.0, 'civilian_af': 0.0, 'civilian': 0.0}
+            for pt in ['military', 'family', 'civilian_af', 'civilian']:
+                best_r = None
+                best_score = -1
+                for r in rules:
+                    price_val = getattr(r, f'price_{pt}', 0) or 0
+                    if price_val <= 0: continue
+                    if r.classifications:
+                        allowed_cls = [c.strip() for c in r.classifications.split(',') if c.strip()]
+                        if allowed_cls and u.classification not in allowed_cls: continue
+                    if r.unit_types:
+                        allowed_types = [t.strip() for t in r.unit_types.split(',') if t.strip()]
+                        if allowed_types and u.unit_type not in allowed_types: continue
+                    
+                    score = 0
+                    if any(unit.id == u.id for unit in r.units.all()): score += 1000
+                    if any(b.id == bldg_id for b in r.buildings.all()): score += 100
+                    if r.classifications: score += 50
+                    if r.unit_types: score += 50
+                    if score > best_score:
+                        best_score = score
+                        best_r = r
+                if best_r:
+                    prices[pt] = float(getattr(best_r, f'price_{pt}', 0) or 0)
+            
+            stats = booking_stats.get(u.id, {'count': 0, 'rev': 0.0})
+            decomp_data.append({
+                'club': u.floor.building.club.name or 'غير محدد',
+                'building': u.floor.building.name or 'غير محدد',
+                'classification': u.classification or 'غير مصنف',
+                'floor': u.floor.label or 'غير محدد',
+                'unit_id': u.id,
+                'unit_no': u.unit_no or str(u.id),
+                'count': stats['count'],
+                'rev': stats['rev'],
+                'prices': prices
+            })
+
+        # Top Units by Revenue and Bookings
+        top_units = list(qs.values(
+            'unit__unit_no',
+            'unit__floor__building__club__name',
+            'unit__floor__building__name',
+            'unit__classification',
+        ).annotate(
+            rev=Sum('total_price'),
+            count=Count('id'),
+            avg_price=Avg('total_price')
+        ).order_by('-rev')[:15])
+
+        top_units_formatted = []
+        for u in top_units:
+            top_units_formatted.append({
+                'unit_no': u['unit__unit_no'],
+                'club': u['unit__floor__building__club__name'],
+                'building': u['unit__floor__building__name'],
+                'classification': u['unit__classification'],
+                'rev': float(u['rev'] or 0),
+                'count': u['count'],
+                'avg_price': float(round(u['avg_price'] or 0, 2))
+            })
+
         return Response({
             'tree': tree,
             'charts': {
                 'club_distribution': club_rev,
                 'trend': trend,
-                'trend_year': trend_year
+                'trend_year': trend_year,
+                'decomp_data': decomp_data,
+                'top_units': top_units_formatted
             }
         })
