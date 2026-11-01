@@ -41,7 +41,6 @@ class AnalyticsDataApiView(APIView):
         period_id = request.query_params.get('period_id')
         month = request.query_params.get('month')
         status_param = request.query_params.get('status', 'confirmed')
-        pay_status = request.query_params.get('pay_status', 'all')
         
         # Apply date filters according to date_type
         if date_type == 'record_date':
@@ -76,16 +75,11 @@ class AnalyticsDataApiView(APIView):
         if period_id and period_id != 'all':
             qs = qs.filter(period_id=period_id)
 
-        # Slicer: Booking status & Payment method
+        # Slicer: Booking status (Paid / Confirmed vs Unpaid / Unconfirmed)
         if status_param == 'confirmed':
             qs = qs.filter(status__in=['مؤكد', 'مكتمل'])
         elif status_param == 'unconfirmed':
             qs = qs.filter(status='غير مؤكد')
-
-        if pay_status == 'paid':
-            qs = qs.filter(pay_method__in=[1, 2])
-        elif pay_status == 'unpaid':
-            qs = qs.filter(pay_method__in=[0, None])
 
         total_bookings = qs.count()
         total_revenue = qs.aggregate(sum=Sum('total_price'))['sum'] or 0
@@ -102,7 +96,7 @@ class AnalyticsDataApiView(APIView):
             'total_bookings': total_bookings,
             'total_revenue': float(total_revenue),
             'total_paid_revenue': float(total_paid_revenue),
-            'payments': {'visa': node(), 'bank': node(), 'unpaid': node()},
+            'payments': {'visa': node(), 'bank': node(), 'cash': node(), 'unpaid': node()},
             'standard': {'t': node(), 'civ': node(), 'mil': node(), 'fam': node(), 'mar': node(), 'vet': node()},
             'armies': {'t': node(), 'list': {}},
             'lottery': {
@@ -150,6 +144,8 @@ class AnalyticsDataApiView(APIView):
                 tree['payments']['bank']['c'] += c
                 tree['payments']['bank']['r'] += r
             else:
+                tree['payments']['cash']['c'] += c
+                tree['payments']['cash']['r'] += r
                 tree['payments']['unpaid']['c'] += c
                 tree['payments']['unpaid']['r'] += r
 
@@ -237,11 +233,6 @@ class AnalyticsDataApiView(APIView):
             qs_yearly = qs_yearly.filter(status__in=['مؤكد', 'مكتمل'])
         elif status_param == 'unconfirmed':
             qs_yearly = qs_yearly.filter(status='غير مؤكد')
-
-        if pay_status == 'paid':
-            qs_yearly = qs_yearly.filter(pay_method__in=[1, 2])
-        elif pay_status == 'unpaid':
-            qs_yearly = qs_yearly.filter(pay_method__in=[0, None])
 
         if club_id and club_id != 'all':
             qs_yearly = qs_yearly.filter(unit__floor__building__club_id=club_id)

@@ -897,11 +897,11 @@
                         <b style="font-size:0.85rem;" id="kpi-pay-bank">0</b>
                     </div>
                     <div style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center;">
-                        <span style="font-size:0.7rem; color:#ef4444; display:block; font-weight:600;">⏳ غير مسدد</span>
-                        <b style="font-size:0.85rem; color:#ef4444;" id="kpi-pay-unpaid">0</b>
+                        <span style="font-size:0.7rem; color:#10b981; display:block; font-weight:600;">💵 نقدي (كاش)</span>
+                        <b style="font-size:0.85rem;" id="kpi-pay-cash">0</b>
                     </div>
                 </div>
-                <div class="exec-sub"><span>توزيع عمليات السداد المالي</span></div>
+                <div class="exec-sub"><span>توزيع قنوات السداد (فيزا / بنكي / كاش)</span></div>
             </div>
 
             <!-- Card 4: Top Performing Club -->
@@ -1196,25 +1196,15 @@
 
         <div class="filter-pane-body">
             
-            <!-- Slicer: Status & Payment Method -->
-            <div class="filter-section-title"><i class="fas fa-check-double"></i> حالة الحجز والسداد (Slicer)</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <div class="filter-field">
-                    <label>حالة الحجز</label>
-                    <select id="status" onchange="fetchData()" style="border: 2px solid var(--primary);">
-                        <option value="confirmed" selected>مؤكد ومكتمل (المالي)</option>
-                        <option value="unconfirmed">غير مؤكد (معلق)</option>
-                        <option value="all">كافة الحالات (الكل)</option>
-                    </select>
-                </div>
-                <div class="filter-field">
-                    <label>حالة السداد</label>
-                    <select id="pay_status" onchange="fetchData()">
-                        <option value="all" selected>كافة طرق السداد</option>
-                        <option value="paid">مسدد (فيزا + بنكي)</option>
-                        <option value="unpaid">غير مسدد / نقدي</option>
-                    </select>
-                </div>
+            <!-- Slicer: Status (Paid / Confirmed) -->
+            <div class="filter-section-title"><i class="fas fa-check-circle"></i> حالة السداد والحجز</div>
+            <div class="filter-field">
+                <label>حالة السداد والحجز</label>
+                <select id="status" onchange="fetchData()" style="border: 2px solid var(--primary);">
+                    <option value="confirmed" selected>مسدد فقط (حجوزات مؤكدة)</option>
+                    <option value="unconfirmed">غير مسدد (حجوزات غير مؤكدة)</option>
+                    <option value="all">كافة الحالات (الكل)</option>
+                </select>
             </div>
 
             <!-- Basis -->
@@ -1572,8 +1562,6 @@
     function removeFilter(fieldId) {
         if (fieldId === 'status') {
             document.getElementById(fieldId).value = 'confirmed';
-        } else if (fieldId === 'pay_status') {
-            document.getElementById(fieldId).value = 'all';
         } else if (fieldId.includes('date') && fieldId !== 'date_type') {
             document.getElementById(fieldId).value = '';
         } else {
@@ -1594,15 +1582,8 @@
 
         const statusEl = document.getElementById('status');
         if (statusEl && statusEl.value !== 'confirmed') {
-            const statusMap = { 'unconfirmed': 'غير مؤكد (معلق)', 'all': 'كافة الحالات' };
-            chips.push(`<span class="pbi-filter-chip">حالة الحجز: ${statusMap[statusEl.value] || statusEl.value} <span class="chip-remove" onclick="removeFilter('status')">&times;</span></span>`);
-            count++;
-        }
-
-        const payStatusEl = document.getElementById('pay_status');
-        if (payStatusEl && payStatusEl.value !== 'all') {
-            const payMap = { 'paid': 'مسدد فقط', 'unpaid': 'غير مسدد' };
-            chips.push(`<span class="pbi-filter-chip">حالة السداد: ${payMap[payStatusEl.value] || payStatusEl.value} <span class="chip-remove" onclick="removeFilter('pay_status')">&times;</span></span>`);
+            const statusMap = { 'unconfirmed': 'غير مسدد فقط', 'all': 'كافة الحالات (مسدد وغير مسدد)' };
+            chips.push(`<span class="pbi-filter-chip">حالة السداد: ${statusMap[statusEl.value] || statusEl.value} <span class="chip-remove" onclick="removeFilter('status')">&times;</span></span>`);
             count++;
         }
 
@@ -1673,7 +1654,6 @@
         document.getElementById('booking_type').value = 'all';
         document.getElementById('person_type').value = 'all';
         if (document.getElementById('status')) document.getElementById('status').value = 'confirmed';
-        if (document.getElementById('pay_status')) document.getElementById('pay_status').value = 'all';
         applyAndCloseFilters();
     }
 
@@ -1709,14 +1689,16 @@
         document.getElementById('kpi-total-bookings').textContent = formatCount(tree.total_bookings);
 
         if (tree.payments) {
+            const cashData = tree.payments.cash || tree.payments.unpaid || { c: 0, r: 0 };
+            const cashEl = document.getElementById('kpi-pay-cash') || document.getElementById('kpi-pay-unpaid');
             if (currentViewMode === 'count') {
                 document.getElementById('kpi-pay-visa').textContent = formatCount(tree.payments.visa.c);
                 document.getElementById('kpi-pay-bank').textContent = formatCount(tree.payments.bank.c);
-                document.getElementById('kpi-pay-unpaid').textContent = formatCount(tree.payments.unpaid.c);
+                if (cashEl) cashEl.textContent = formatCount(cashData.c);
             } else {
                 document.getElementById('kpi-pay-visa').textContent = formatShortCurrency(tree.payments.visa.r);
                 document.getElementById('kpi-pay-bank').textContent = formatShortCurrency(tree.payments.bank.r);
-                document.getElementById('kpi-pay-unpaid').textContent = formatShortCurrency(tree.payments.unpaid.r);
+                if (cashEl) cashEl.textContent = formatShortCurrency(cashData.r);
             }
         }
 
@@ -2823,7 +2805,6 @@
             person_type: document.getElementById('person_type').value,
             period_id: document.getElementById('period_id').value,
             status: document.getElementById('status') ? document.getElementById('status').value : 'confirmed',
-            pay_status: document.getElementById('pay_status') ? document.getElementById('pay_status').value : 'all',
             _t: new Date().getTime()
         });
 
