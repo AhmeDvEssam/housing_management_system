@@ -888,15 +888,15 @@
                     <div class="exec-icon" style="background:rgba(99, 102, 241, 0.12); color:#6366f1;"><i class="fas fa-credit-card"></i></div>
                 </div>
                 <div style="display:flex; gap:6px; margin: 4px 0 6px 0;">
-                    <div style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center;">
+                    <div onclick="filterByPayMethod('1')" title="اضغط للتصفية بالفيزا" style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center; cursor:pointer;">
                         <span style="font-size:0.7rem; color:var(--text-muted); display:block; font-weight:600;">💳 فيزا</span>
                         <b style="font-size:0.85rem;" id="kpi-pay-visa">0</b>
                     </div>
-                    <div style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center;">
+                    <div onclick="filterByPayMethod('2')" title="اضغط للتصفية بالبنكي" style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center; cursor:pointer;">
                         <span style="font-size:0.7rem; color:var(--text-muted); display:block; font-weight:600;">🏦 بنكي</span>
                         <b style="font-size:0.85rem;" id="kpi-pay-bank">0</b>
                     </div>
-                    <div style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center;">
+                    <div onclick="filterByPayMethod('0')" title="اضغط للتصفية بالنقد / الكاش" style="flex:1; background:var(--bg-main); padding:4px 6px; border-radius:6px; border:1px solid var(--border-color); text-align:center; cursor:pointer;">
                         <span style="font-size:0.7rem; color:#10b981; display:block; font-weight:600;">💵 نقدي (كاش)</span>
                         <b style="font-size:0.85rem;" id="kpi-pay-cash">0</b>
                     </div>
@@ -1196,15 +1196,26 @@
 
         <div class="filter-pane-body">
             
-            <!-- Slicer: Status (Paid / Confirmed) -->
-            <div class="filter-section-title"><i class="fas fa-check-circle"></i> حالة السداد والحجز</div>
-            <div class="filter-field">
-                <label>حالة السداد والحجز</label>
-                <select id="status" onchange="fetchData()" style="border: 2px solid var(--primary);">
-                    <option value="confirmed" selected>مسدد فقط (حجوزات مؤكدة)</option>
-                    <option value="unconfirmed">غير مسدد (حجوزات غير مؤكدة)</option>
-                    <option value="all">كافة الحالات (الكل)</option>
-                </select>
+            <!-- Slicer: Status & Payment Method -->
+            <div class="filter-section-title"><i class="fas fa-money-check-alt"></i> حالة الحجز وطريقة الدفع</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="filter-field">
+                    <label>حالة السداد والحجز</label>
+                    <select id="status" onchange="fetchData()" style="border: 2px solid var(--primary);">
+                        <option value="confirmed" selected>مسدد فقط (حجوزات مؤكدة)</option>
+                        <option value="unconfirmed">غير مسدد (حجوزات غير مؤكدة)</option>
+                        <option value="all">كافة الحالات (الكل)</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label>طريقة الدفع</label>
+                    <select id="pay_method" onchange="fetchData()">
+                        <option value="all" selected>كافة طرق الدفع</option>
+                        <option value="1">💳 فيزا (Visa)</option>
+                        <option value="2">🏦 توريد بنكي</option>
+                        <option value="0">💵 نقدي (كاش)</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Basis -->
@@ -1554,6 +1565,14 @@
         fetchData();
     }
 
+    function filterByPayMethod(pm) {
+        const el = document.getElementById('pay_method');
+        if (el) {
+            el.value = (el.value === String(pm)) ? 'all' : String(pm);
+            fetchData();
+        }
+    }
+
     function filterByYear(yearVal) {
         document.getElementById('year').value = yearVal;
         fetchData();
@@ -1562,6 +1581,8 @@
     function removeFilter(fieldId) {
         if (fieldId === 'status') {
             document.getElementById(fieldId).value = 'confirmed';
+        } else if (fieldId === 'pay_method') {
+            document.getElementById(fieldId).value = 'all';
         } else if (fieldId.includes('date') && fieldId !== 'date_type') {
             document.getElementById(fieldId).value = '';
         } else {
@@ -1584,6 +1605,13 @@
         if (statusEl && statusEl.value !== 'confirmed') {
             const statusMap = { 'unconfirmed': 'غير مسدد فقط', 'all': 'كافة الحالات (مسدد وغير مسدد)' };
             chips.push(`<span class="pbi-filter-chip">حالة السداد: ${statusMap[statusEl.value] || statusEl.value} <span class="chip-remove" onclick="removeFilter('status')">&times;</span></span>`);
+            count++;
+        }
+
+        const payMethodEl = document.getElementById('pay_method');
+        if (payMethodEl && payMethodEl.value !== 'all') {
+            const payMap = { '1': 'فيزا', '2': 'توريد بنكي', '0': 'نقدي (كاش)' };
+            chips.push(`<span class="pbi-filter-chip">طريقة الدفع: ${payMap[payMethodEl.value] || payMethodEl.value} <span class="chip-remove" onclick="removeFilter('pay_method')">&times;</span></span>`);
             count++;
         }
 
@@ -1654,6 +1682,7 @@
         document.getElementById('booking_type').value = 'all';
         document.getElementById('person_type').value = 'all';
         if (document.getElementById('status')) document.getElementById('status').value = 'confirmed';
+        if (document.getElementById('pay_method')) document.getElementById('pay_method').value = 'all';
         applyAndCloseFilters();
     }
 
@@ -2805,6 +2834,7 @@
             person_type: document.getElementById('person_type').value,
             period_id: document.getElementById('period_id').value,
             status: document.getElementById('status') ? document.getElementById('status').value : 'confirmed',
+            pay_method: document.getElementById('pay_method') ? document.getElementById('pay_method').value : 'all',
             _t: new Date().getTime()
         });
 

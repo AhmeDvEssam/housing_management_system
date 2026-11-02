@@ -41,6 +41,7 @@ class AnalyticsDataApiView(APIView):
         period_id = request.query_params.get('period_id')
         month = request.query_params.get('month')
         status_param = request.query_params.get('status', 'confirmed')
+        pay_method_param = request.query_params.get('pay_method', 'all')
         
         # Apply date filters according to date_type
         if date_type == 'record_date':
@@ -80,6 +81,17 @@ class AnalyticsDataApiView(APIView):
             qs = qs.filter(status__in=['مؤكد', 'مكتمل'])
         elif status_param == 'unconfirmed':
             qs = qs.filter(status='غير مؤكد')
+
+        # Filter: Payment Method (Visa = 1, Bank = 2, Cash = 0)
+        if pay_method_param and pay_method_param != 'all':
+            try:
+                pm_val = int(pay_method_param)
+                if pm_val == 0:
+                    qs = qs.filter(pay_method__in=[0, None])
+                else:
+                    qs = qs.filter(pay_method=pm_val)
+            except ValueError:
+                pass
 
         total_bookings = qs.count()
         total_revenue = qs.aggregate(sum=Sum('total_price'))['sum'] or 0
@@ -233,6 +245,16 @@ class AnalyticsDataApiView(APIView):
             qs_yearly = qs_yearly.filter(status__in=['مؤكد', 'مكتمل'])
         elif status_param == 'unconfirmed':
             qs_yearly = qs_yearly.filter(status='غير مؤكد')
+
+        if pay_method_param and pay_method_param != 'all':
+            try:
+                pm_val = int(pay_method_param)
+                if pm_val == 0:
+                    qs_yearly = qs_yearly.filter(pay_method__in=[0, None])
+                else:
+                    qs_yearly = qs_yearly.filter(pay_method=pm_val)
+            except ValueError:
+                pass
 
         if club_id and club_id != 'all':
             qs_yearly = qs_yearly.filter(unit__floor__building__club_id=club_id)
