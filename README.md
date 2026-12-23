@@ -25,13 +25,61 @@ Spearheaded the complete architectural modernization of a legacy Oracle-based ho
 - **Bare-Metal Problem Solving:** 
   Bypassed restrictive Windows Server & IIS execution policies via custom .bat scripts. Solved deep text-encoding corruption (CP1252 vs UTF-8) by engineering dynamic, index-based data parsers for Excel (openpyxl) reporting.
 
+## 📊 Advanced Analytics Dashboard (BI & Revenue Intelligence)
+
+Built a multi-page, Power BI-inspired **Arabic RTL Executive Analytics Dashboard** using **Django REST API + ApexCharts** with interactive cross-filtering, dark/light theming, draggable multi-dimensional filters, dual metric toggling (**Bookings Count vs. Revenue in EGP**), and real-time decomposition analysis.
+
+> *All figures shown below are rendered live from the analytics API across 4 dedicated analytical views.*
+
+### 1. Executive Command Center
+High-level KPIs (confirmed revenue, total bookings, payment channels breakdown, top-performing club), embedded compound KPI micro-charts, club performance distribution, and overall booking mix.
+
+![Executive Dashboard — Dark Mode](docs/screenshots/01_executive_dashboard.png)
+
+<details>
+<summary><b>View Light Mode Preview</b></summary>
+<br />
+
+![Executive Dashboard — Light Mode](docs/screenshots/01_executive_light.png)
+
+</details>
+
+### 2. Guest Segments & Military Regions Deep Dive
+Ranked breakdown of guest classifications alongside a detailed horizontal bar analysis of armies and military regions — toggleable between **Revenue (EGP)** and **Bookings Count** with instant cross-filtering.
+
+![Deep Dive Analytics — Revenue Mode](docs/screenshots/02_deep_dive_revenue.png)
+
+<details>
+<summary><b>View Bookings Count & Light Mode Previews</b></summary>
+<br />
+
+![Deep Dive Analytics — Bookings Count](docs/screenshots/02_deep_dive_bookings.png)
+![Deep Dive Analytics — Light Mode](docs/screenshots/02_deep_dive_revenue_light.png)
+
+</details>
+
+### 3. Temporal & Year-over-Year Analysis
+Switch between annual revenue/volume comparisons (2023–2026) and a dual-axis monthly trend combining collected revenue columns with booking volume trajectories.
+
+| Annual Comparison (YoY) | Monthly Dual-Axis Trend |
+| :---: | :---: |
+| ![Annual Comparison](docs/screenshots/03_temporal_annual.png) | ![Monthly Trend](docs/screenshots/03_temporal_monthly.png) |
+
+### 4. Structural Decomposition Tree & Top Units
+Interactive Power BI-style decomposition tree tracing performance from **Club → Building → Classification → Floor → Unit**, paired with unit-level RevPAU KPIs and a ranked **Top 10 Performing Units** breakdown.
+
+![Decomposition Tree & Top 10 Units](docs/screenshots/04_decomposition_and_top_units.png)
+
+---
+
 ## 🛠️ Tech Stack
 | Category | Technologies |
 |---|---|
-| **Backend** | Python, Django, Django ORM |
+| **Backend** | Python, Django, Django ORM, Django REST Framework |
+| **Analytics & BI** | ApexCharts, Power BI-style Decomposition Tree, Interactive Cross-Filtering |
 | **Databases** | PostgreSQL, Oracle DB |
 | **Data Processing** | openpyxl, pandas, oracledb |
-| **Infrastructure** | Windows Server, IIS, PowerShell, Batch Scripts |
+| **Infrastructure** | Windows Server, Waitress, NGINX, IIS, PowerShell, Batch Scripts |
 
 ## 💡 Technical Challenges Overcome
 1. **The Overlapping Bookings Conundrum:** Implemented complex Django QuerySet logic to detect and reject any manual or automated booking that overlapped with existing reservation dates down to the exact check-in/check-out boundaries.

@@ -58,6 +58,96 @@
         --pbi-shadow-hover: 0 12px 24px -4px rgba(0, 0, 0, 0.7);
     }
 
+    body.dark-mode .content-wrapper,
+    body.dark-mode .wrapper,
+    body.dark-mode .app-wrapper,
+    body.dark-mode .app-main,
+    body.dark-mode .app-content,
+    body.dark-mode .app-content-header,
+    body.dark-mode .content,
+    body.dark-mode section.content,
+    body.dark-mode .container-fluid {
+        background-color: var(--bg-main) !important;
+        color: var(--text-main) !important;
+        border-color: var(--border-color) !important;
+    }
+
+    body.dark-mode .main-header.navbar,
+    body.dark-mode .app-header.navbar,
+    body.dark-mode .main-footer,
+    body.dark-mode .app-footer {
+        background-color: var(--card-bg) !important;
+        border-color: var(--border-color) !important;
+        color: var(--text-muted) !important;
+    }
+
+    body.dark-mode .app-footer {
+        border-top: 1px solid var(--border-color) !important;
+    }
+
+    body.dark-mode .main-header .nav-link,
+    body.dark-mode .app-header .nav-link,
+    body.dark-mode .main-header a,
+    body.dark-mode .app-header a,
+    body.dark-mode .main-footer a,
+    body.dark-mode .app-footer a {
+        color: var(--text-main) !important;
+    }
+
+    body.dark-mode .app-header .btn,
+    body.dark-mode .app-header .bg-white,
+    body.dark-mode .app-header .navbar-nav .nav-item > a.nav-link.btn,
+    body.dark-mode .app-header .navbar-nav a,
+    body.dark-mode .app-header .brand-link,
+    body.dark-mode .main-header .btn,
+    body.dark-mode .main-header .bg-white {
+        background-color: #1e293b !important;
+        color: #f8fafc !important;
+        border: 1px solid #334155 !important;
+    }
+
+    body.dark-mode .app-header .nav-link,
+    body.dark-mode .app-header .nav-link *,
+    body.dark-mode .app-header a,
+    body.dark-mode .app-header a *,
+    body.dark-mode .app-header button,
+    body.dark-mode .app-header button *,
+    body.dark-mode .main-header a,
+    body.dark-mode .main-header a *,
+    body.dark-mode .main-header button,
+    body.dark-mode .main-header button * {
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+    }
+
+    body.dark-mode .app-header .dropdown-menu {
+        background-color: #1e293b !important;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .app-header .dropdown-item {
+        background-color: transparent !important;
+        border: none !important;
+    }
+
+    body.dark-mode .app-header .navbar-nav .nav-item > a.nav-link:not(.btn) {
+        background-color: transparent !important;
+        border: none !important;
+    }
+
+    body.dark-mode .pbi-tabs-bar {
+        background-color: transparent !important;
+    }
+
+    body.dark-mode {
+        color-scheme: dark;
+    }
+
+    .main-footer > *,
+    .app-footer > * {
+        margin-inline: 6px;
+    }
+
     /* Force 100% Crisp High-Contrast Pure White Text on ALL Charts in Dark Mode */
     body.dark-mode .apexcharts-text tspan,
     body.dark-mode .apexcharts-text,
@@ -420,14 +510,17 @@
         color: var(--text-muted);
     }
     .compound-total-badge {
-        font-size: 1.2rem;
+        font-size: 1.15rem;
         font-weight: 900;
         color: var(--blue-hero);
         font-family: 'Segoe UI', 'Tajawal', sans-serif;
+        white-space: nowrap;
+        flex-shrink: 0;
+        margin-right: 8px;
     }
 
     .compound-chart-box {
-        min-height: 155px;
+        min-height: 175px;
         margin-top: 4px;
         cursor: pointer;
     }
@@ -649,14 +742,77 @@
         overflow-y: auto !important;
     }
 
-    /* ApexCharts Strict RTL & Typography Enforcement */
+    /* ApexCharts LTR Geometry + Clean RTL BiDi Isolation (prevents text-anchor flip & overlaps) */
+    .apexcharts-canvas,
+    .apexcharts-canvas svg,
     .apexcharts-canvas text,
     .apexcharts-datalabels text,
     .apexcharts-datalabel,
-    .apexcharts-data-labels text {
-        direction: rtl !important;
+    .apexcharts-data-labels text,
+    .apexcharts-yaxis-label,
+    .apexcharts-xaxis-label {
+        direction: ltr !important;
         unicode-bidi: isolate !important;
         font-family: 'Tajawal', sans-serif !important;
+    }
+
+    /* Fix ApexCharts legend marker spacing in RTL pages */
+    .apexcharts-legend {
+        gap: 10px 16px !important;
+        justify-content: center !important;
+        padding: 4px 8px !important;
+    }
+    .apexcharts-legend-series {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        margin: 2px 6px !important;
+        direction: rtl !important;
+    }
+    .apexcharts-legend-marker {
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+    }
+    .apexcharts-legend-text {
+        padding: 0 !important;
+        margin: 0 !important;
+        direction: rtl !important;
+        unicode-bidi: isolate !important;
+    }
+
+    /* Decomposition Tree KPI grid responsive */
+    #decomp-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+    @media (max-width: 1200px) { #decomp-kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 650px) { #decomp-kpi-row { grid-template-columns: 1fr; } }
+
+    /* Custom subtle scrollbar for decomposition tree columns */
+    .decomp-node-list,
+    .decomp-canvas-container {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+    .decomp-node-list::-webkit-scrollbar,
+    .decomp-canvas-container::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .decomp-node-list::-webkit-scrollbar-track,
+    .decomp-canvas-container::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .decomp-node-list::-webkit-scrollbar-thumb,
+    .decomp-canvas-container::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.45);
+        border-radius: 6px;
+    }
+    body.dark-mode .decomp-node-list::-webkit-scrollbar-thumb,
+    body.dark-mode .decomp-canvas-container::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.35);
     }
 
     /* ==================== DECOMPOSITION TREE (POWER BI STYLE) ==================== */
@@ -1353,33 +1509,37 @@
             .replace(/,/g, '٬');
     }
 
+    function rtlIsolate(str) {
+        return '\u2067' + String(str) + '\u2069';
+    }
+
     function formatCurrency(num) {
         const val = Math.round(num || 0);
-        return '\u200F' + toArabicDigits(val.toLocaleString('en-US')) + ' ج.م';
+        return rtlIsolate(toArabicDigits(val.toLocaleString('en-US')) + ' ج.م');
     }
 
     function formatShortCurrency(num) {
-        if (!num) return '\u200F' + toArabicDigits(0) + ' ج.م';
+        if (!num) return rtlIsolate(toArabicDigits(0) + ' ج.م');
         if (num >= 1000000) {
             const val = (num / 1000000).toFixed(1);
-            return '\u200F' + toArabicDigits(val) + ' مليون ج.م';
+            return rtlIsolate(toArabicDigits(val) + ' مليون ج.م');
         }
         if (num >= 1000) {
             const val = (num / 1000).toFixed(0);
-            return '\u200F' + toArabicDigits(val) + ' ألف ج.م';
+            return rtlIsolate(toArabicDigits(val) + ' ألف ج.م');
         }
-        return '\u200F' + toArabicDigits(Math.round(num).toLocaleString('en-US')) + ' ج.م';
+        return rtlIsolate(toArabicDigits(Math.round(num).toLocaleString('en-US')) + ' ج.م');
     }
 
     function formatShortNumber(num) {
-        if (!num) return '\u200F' + toArabicDigits(0);
-        if (num >= 1000000) return '\u200F' + toArabicDigits((num / 1000000).toFixed(1)) + ' مليون';
-        if (num >= 1000) return '\u200F' + toArabicDigits((num / 1000).toFixed(0)) + ' ألف';
-        return '\u200F' + toArabicDigits(Math.round(num).toLocaleString('en-US'));
+        if (!num) return rtlIsolate(toArabicDigits(0));
+        if (num >= 1000000) return rtlIsolate(toArabicDigits((num / 1000000).toFixed(1)) + ' مليون');
+        if (num >= 1000) return rtlIsolate(toArabicDigits((num / 1000).toFixed(0)) + ' ألف');
+        return rtlIsolate(toArabicDigits(Math.round(num).toLocaleString('en-US')));
     }
 
     function formatCount(num) {
-        return '\u200F' + toArabicDigits(Math.round(num || 0).toLocaleString('en-US'));
+        return rtlIsolate(toArabicDigits(Math.round(num || 0).toLocaleString('en-US')));
     }
 
     // Helper: generate unified monochrome blue shades and highlight max/outlier value
@@ -1387,6 +1547,24 @@
         if (!values || values.length === 0) return [heroColor];
         const maxVal = Math.max(...values);
         return values.map(v => (v === maxVal && maxVal > 0) ? heroColor : (basePalette[values.indexOf(v) % basePalette.length] || '#0284c7'));
+    }
+
+    // Fix ApexCharts internal bug where horizontal bar labels with textAnchor:'start'
+    // snap back to x=0 whenever barWidth < labelWidth (e.g. short bars in Revenue mode).
+    function alignHorizontalBarLabels(chartId, gap = 10) {
+        const root = document.getElementById(chartId);
+        if (!root) return;
+        const bars = root.querySelectorAll('.apexcharts-series path.apexcharts-bar-area');
+        const labels = root.querySelectorAll('.apexcharts-data-labels text.apexcharts-datalabel');
+        const count = Math.min(bars.length, labels.length);
+        for (let i = 0; i < count; i++) {
+            try {
+                const barBox = bars[i].getBBox();
+                const targetX = barBox.x + barBox.width + gap;
+                labels[i].setAttribute('x', targetX);
+                labels[i].setAttribute('text-anchor', 'start');
+            } catch (e) { /* skip hidden tab SVG getBBox */ }
+        }
     }
 
     // Switch Tab
@@ -1397,10 +1575,14 @@
         document.getElementById('tab-' + tabId).classList.add('active');
         setTimeout(() => { 
             window.dispatchEvent(new Event('resize')); 
+            if (tabId === 'deepdive') {
+                alignHorizontalBarLabels('armyRegionDeepChart', 10);
+            }
             if (tabId === 'decomp') {
                 drawDecompCurves();
+                alignHorizontalBarLabels('topUnitsChart', 10);
             }
-        }, 120);
+        }, 160);
     }
 
     // Switch View Mode
@@ -1763,9 +1945,11 @@
         ];
         const stdColors = getShadesAndHighlight(stdVals, isDark ? '#38bdf8' : '#1d4ed8');
 
+        const stdMax = Math.max(...stdVals, 1) * 1.38;
+
         initChart('compoundChartStandard', {
             chart: { 
-                type: 'bar', height: 160, toolbar: { show: false },
+                type: 'bar', height: 175, toolbar: { show: false },
                 events: {
                     dataPointSelection: function(event, chartContext, config) {
                         const cat = stdCats[config.dataPointIndex];
@@ -1773,31 +1957,42 @@
                     }
                 }
             },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 24, right: 8, bottom: 4, left: 8 }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: stdVals }],
             xaxis: {
                 categories: stdCats,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '10.5px', fontWeight: 'bold', colors: axisColor } }
+                labels: {
+                    rotate: -25,
+                    rotateAlways: false,
+                    trim: false,
+                    style: { fontSize: '10.5px', fontWeight: 'bold', colors: axisColor }
+                }
             },
             yaxis: { 
                 show: false,
-                max: function(m) { return m > 0 ? m * 1.3 : 10; }
+                max: stdMax
             },
             colors: stdColors,
             plotOptions: {
                 bar: {
                     distributed: true,
                     borderRadius: 5,
-                    columnWidth: '42%',
+                    columnWidth: '46%',
                     dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -20,
+                offsetY: -22,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
+                style: { fontSize: '11px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1812,44 +2007,65 @@
             .sort((a, b) => (b[1][key] || 0) - (a[1][key] || 0))
             .slice(0, 5);
 
-        const armyCats = sortedArmies.map(x => x[0].replace('المنطقة ', 'م. ').replace('الجيش ', 'ج. '));
+        const armyCats = sortedArmies.map(x => {
+            return x[0]
+                .replace('المنطقة ', 'م. ')
+                .replace('الجيش ', 'ج. ')
+                .replace('قوات الدفاع الجوى', 'دفاع جوي')
+                .replace('قوات الدفاع الجوي', 'دفاع جوي')
+                .replace('القوات البحرية', 'البحرية')
+                .replace('القوات الجوية', 'الجوية');
+        });
         const armyVals = sortedArmies.map(x => x[1][key] || 0);
         const armyColors = getShadesAndHighlight(armyVals, isDark ? '#38bdf8' : '#1d4ed8');
+        const armyMiniMax = Math.max(...armyVals, 1) * 1.4;
 
         initChart('compoundChartArmies', {
             chart: { 
-                type: 'bar', height: 160, toolbar: { show: false },
+                type: 'bar', height: 175, toolbar: { show: false },
                 events: {
                     dataPointSelection: function(event, chartContext, config) {
                         filterByBookingType('ARMIES_REGIONS');
                     }
                 }
             },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 24, right: 10, bottom: 8, left: 10 }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
             xaxis: {
                 categories: armyCats.length > 0 ? armyCats : ['لا يوجد'],
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '10px', fontWeight: 'bold', colors: axisColor } }
+                labels: {
+                    rotate: 0,
+                    rotateAlways: false,
+                    trim: false,
+                    hideOverlappingLabels: false,
+                    style: { fontSize: '10px', fontWeight: 'bold', colors: axisColor }
+                }
             },
             yaxis: { 
                 show: false,
-                max: function(m) { return m > 0 ? m * 1.3 : 10; }
+                max: armyMiniMax
             },
             colors: armyColors,
             plotOptions: {
                 bar: {
                     distributed: true,
                     borderRadius: 5,
-                    columnWidth: '42%',
+                    columnWidth: '46%',
                     dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -20,
+                offsetY: -22,
                 formatter: (val) => val > 0 ? fmtLabel(val) : '',
-                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
+                style: { fontSize: '11px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -1960,10 +2176,11 @@
 
         // 1. Club Bar Chart: Unified Blue Shades + Click to Filter Club!
         const clubColors = getShadesAndHighlight(clubValues, isDark ? '#38bdf8' : '#1d4ed8');
+        const clubMax = Math.max(...clubValues, 1) * 1.28;
 
         initChart('clubRevenueChart', {
             chart: { 
-                type: 'bar', height: 320, toolbar: { show: false },
+                type: 'bar', height: 340, toolbar: { show: false },
                 events: {
                     dataPointSelection: function(event, chartContext, config) {
                         const club = clubCategories[config.dataPointIndex];
@@ -1971,16 +2188,22 @@
                     }
                 }
             },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 28, right: 16, bottom: 8, left: 16 }
+            },
             series: [{ name: currentViewMode === 'count' ? 'عدد الحجوزات' : 'الإيراد', data: clubValues }],
             xaxis: {
                 categories: clubCategories,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
+                labels: { style: { fontSize: '11.5px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { 
                 show: false,
-                max: function(m) { return m > 0 ? m * 1.25 : 10; }
+                max: clubMax
             },
             colors: clubColors,
             plotOptions: {
@@ -1993,9 +2216,9 @@
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -22,
+                offsetY: -24,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
+                style: { fontSize: '12.5px', fontWeight: '800', colors: [textColor] }
             },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } },
             legend: { show: false }
@@ -2044,9 +2267,11 @@
         const ptVals = ptPairs.map(p => p.val);
         const ptColors = getShadesAndHighlight(ptVals, isDark ? '#38bdf8' : '#1d4ed8');
 
+        const ptMax = Math.max(...ptVals, 1) * 1.28;
+
         initChart('personTypeDeepChart', {
             chart: { 
-                type: 'bar', height: 320, toolbar: { show: false },
+                type: 'bar', height: 380, toolbar: { show: false },
                 events: {
                     dataPointSelection: function(event, chartContext, config) {
                         const selected = ptCats[config.dataPointIndex];
@@ -2054,31 +2279,37 @@
                     }
                 }
             },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 30, right: 16, bottom: 10, left: 16 }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: ptVals }],
             xaxis: {
                 categories: ptCats,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
+                labels: { style: { fontSize: '12px', fontWeight: 'bold', colors: axisColor } }
             },
             yaxis: { 
                 show: false,
-                max: function(m) { return m > 0 ? m * 1.25 : 10; }
+                max: ptMax
             },
             colors: ptColors,
             plotOptions: {
                 bar: {
                     distributed: true,
                     borderRadius: 6,
-                    columnWidth: '45%',
+                    columnWidth: '48%',
                     dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
-                offsetY: -22,
+                offsetY: -26,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
+                style: { fontSize: '12.5px', fontWeight: '800', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
@@ -2090,19 +2321,42 @@
         const armyLabels = armyEntries.map(e => e[0]);
         const armyVals = armyEntries.map(e => e[1][key] || 0);
         const armyColors = getShadesAndHighlight(armyVals, isDark ? '#38bdf8' : '#1d4ed8');
+        const armyChartHeight = Math.max(400, armyLabels.length * 36);
+        const armyMax = Math.max(...armyVals, 1) * 1.48;
 
         initChart('armyRegionDeepChart', {
-            chart: { type: 'bar', height: 320, toolbar: { show: false } },
+            chart: {
+                type: 'bar',
+                height: armyChartHeight,
+                toolbar: { show: false },
+                animations: { enabled: false },
+                events: {
+                    mounted: () => requestAnimationFrame(() => alignHorizontalBarLabels('armyRegionDeepChart', 10)),
+                    updated: () => requestAnimationFrame(() => alignHorizontalBarLabels('armyRegionDeepChart', 10))
+                }
+            },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 8, right: 32, bottom: 8, left: 16 }
+            },
             series: [{ name: currentViewMode === 'count' ? 'الحجوزات' : 'الإيراد', data: armyVals }],
             xaxis: {
-                max: function(m) { return m > 0 ? m * 1.35 : 10; },
+                min: 0,
+                max: armyMax,
                 categories: armyLabels,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
                 labels: { show: false }
             },
             yaxis: {
-                labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
+                labels: {
+                    minWidth: 110,
+                    maxWidth: 170,
+                    offsetX: -6,
+                    style: { fontSize: '12px', fontWeight: 'bold', colors: axisColor }
+                }
             },
             colors: armyColors,
             plotOptions: {
@@ -2110,16 +2364,17 @@
                     horizontal: true,
                     distributed: true,
                     borderRadius: 6,
-                    barHeight: '55%',
+                    barHeight: '62%',
                     dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
                 textAnchor: 'start',
-                offsetX: 14,
+                offsetX: 10,
+                offsetY: 0,
                 formatter: (val) => fmtLabel(val),
-                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
+                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: { y: { formatter: (val) => currentViewMode === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val) } }
@@ -2146,16 +2401,24 @@
             const displaySeries = isRev ? revSeries : countSeries;
             const seriesName = isRev ? 'الإيرادات المحصلة' : 'عدد الحجوزات';
             const yearColors = getShadesAndHighlight(displaySeries, isDark ? '#38bdf8' : '#1d4ed8');
+            const yearMax = Math.max(...displaySeries, 1) * 1.28;
 
             initChart('temporalTrendChart', {
                 chart: { 
-                    type: 'bar', height: 420, toolbar: { show: true },
+                    type: 'bar', height: 430, toolbar: { show: true },
+                    animations: { enabled: false },
                     events: {
                         dataPointSelection: function(event, chartContext, config) {
                             const yr = years[config.dataPointIndex];
                             if (yr) filterByYear(yr);
                         }
                     }
+                },
+                grid: {
+                    show: false,
+                    xaxis: { lines: { show: false } },
+                    yaxis: { lines: { show: false } },
+                    padding: { top: 32, right: 24, bottom: 10, left: 24 }
                 },
                 series: [{ name: seriesName, data: displaySeries }],
                 xaxis: { 
@@ -2166,7 +2429,7 @@
                 },
                 yaxis: { 
                     show: false,
-                    max: function(m) { return m > 0 ? m * 1.25 : 10; }
+                    max: yearMax
                 },
                 colors: yearColors,
                 plotOptions: { 
@@ -2180,9 +2443,9 @@
                 dataLabels: { 
                     enabled: true, 
                     formatter: function(val) {
-                        return isRev ? formatCurrency(val) : formatCount(val) + ' حجز';
+                        return isRev ? formatCurrency(val) : rtlIsolate(toArabicDigits(Math.round(val || 0).toLocaleString('en-US')) + ' حجز');
                     },
-                    offsetY: -22,
+                    offsetY: -26,
                     style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
                 },
                 legend: { show: false },
@@ -2203,7 +2466,13 @@
             const trendCount = trendData.map(d => d.count || 0);
 
             initChart('temporalTrendChart', {
-                chart: { type: 'line', height: 420, toolbar: { show: true } },
+                chart: { type: 'line', height: 440, toolbar: { show: true } },
+                grid: {
+                    show: false,
+                    xaxis: { lines: { show: false } },
+                    yaxis: { lines: { show: false } },
+                    padding: { top: 20, right: 24, bottom: 20, left: 24 }
+                },
                 series: [
                     { name: 'الإيرادات (ج.م)', type: 'column', data: trendRev },
                     { name: 'عدد الحجوزات', type: 'line', data: trendCount }
@@ -2214,29 +2483,45 @@
                 plotOptions: {
                     bar: {
                         borderRadius: 6,
-                        columnWidth: '45%'
+                        columnWidth: '50%'
                     }
                 },
                 dataLabels: {
                     enabled: false // STRICTLY NO DATA LABELS in Monthly View as requested!
                 },
                 xaxis: {
+                    tickAmount: 14,
                     axisBorder: { show: false },
                     axisTicks: { show: false },
-                    labels: { style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor } }
+                    labels: {
+                        rotate: -40,
+                        rotateAlways: false,
+                        hideOverlappingLabels: true,
+                        style: { fontSize: '11px', fontWeight: 'bold', colors: axisColor }
+                    }
                 },
                 yaxis: [
                     { 
-                        title: { text: 'الإيرادات', style: { color: axisColor, fontWeight: 'bold' } }, 
-                        labels: { formatter: val => formatShortCurrency(val), style: { colors: axisColor } } 
+                        title: { text: rtlIsolate('الإيرادات'), offsetX: -6, style: { color: axisColor, fontWeight: 'bold', fontSize: '12px' } }, 
+                        labels: {
+                            offsetX: -6,
+                            formatter: val => formatShortCurrency(val),
+                            style: { colors: axisColor, fontSize: '11px', fontWeight: 'bold' }
+                        } 
                     },
                     { 
                         opposite: true, 
-                        title: { text: 'عدد الحجوزات', style: { color: axisColor, fontWeight: 'bold' } }, 
-                        labels: { formatter: val => formatCount(val), style: { colors: axisColor } } 
+                        title: { text: rtlIsolate('عدد الحجوزات'), offsetX: 6, style: { color: axisColor, fontWeight: 'bold', fontSize: '12px' } }, 
+                        labels: {
+                            offsetX: 6,
+                            formatter: val => formatCount(val),
+                            style: { colors: axisColor, fontSize: '11px', fontWeight: 'bold' }
+                        } 
                     }
                 ],
                 legend: {
+                    position: 'bottom',
+                    offsetY: 4,
                     labels: { colors: textColor }
                 },
                 tooltip: {
@@ -2692,18 +2977,42 @@
 
         const barColors = getShadesAndHighlight(vals, isDark ? '#38bdf8' : '#1d4ed8');
 
+        const topUnitsHeight = Math.max(400, cats.length * 40);
+        const topUnitsMax = Math.max(...vals, 1) * 1.22;
+
         initChart('topUnitsChart', {
-            chart: { type: 'bar', height: 380, toolbar: { show: false } },
+            chart: {
+                type: 'bar',
+                height: topUnitsHeight,
+                toolbar: { show: false },
+                animations: { enabled: false },
+                events: {
+                    mounted: () => requestAnimationFrame(() => alignHorizontalBarLabels('topUnitsChart', 10)),
+                    updated: () => requestAnimationFrame(() => alignHorizontalBarLabels('topUnitsChart', 10))
+                }
+            },
+            grid: {
+                show: false,
+                xaxis: { lines: { show: false } },
+                yaxis: { lines: { show: false } },
+                padding: { top: 10, right: 32, bottom: 10, left: 16 }
+            },
             series: [{ name: currentDecompMetric === 'count' ? 'الحجوزات' : 'القيمة', data: vals }],
             xaxis: {
-                max: function(m) { return m > 0 ? m * 1.35 : 10; },
+                min: 0,
+                max: topUnitsMax,
                 categories: cats,
                 axisBorder: { show: false },
                 axisTicks: { show: false },
                 labels: { show: false }
             },
             yaxis: {
-                labels: { style: { fontSize: '12px', fontWeight: 'bold', colors: axisColor } }
+                labels: {
+                    minWidth: 140,
+                    maxWidth: 210,
+                    offsetX: -6,
+                    style: { fontSize: '12px', fontWeight: 'bold', colors: axisColor }
+                }
             },
             colors: barColors,
             plotOptions: {
@@ -2711,16 +3020,17 @@
                     horizontal: true,
                     distributed: true,
                     borderRadius: 6,
-                    barHeight: '55%',
+                    barHeight: '62%',
                     dataLabels: { position: 'top' }
                 }
             },
             dataLabels: {
                 enabled: true,
                 textAnchor: 'start',
-                offsetX: 14,
-                formatter: (val) => currentDecompMetric === 'count' ? formatCount(val) + ' حجز' : formatCurrency(val),
-                style: { fontSize: '13px', fontWeight: '800', colors: [textColor] }
+                offsetX: 10,
+                offsetY: 0,
+                formatter: (val) => currentDecompMetric === 'count' ? rtlIsolate(toArabicDigits(Math.round(val || 0).toLocaleString('en-US')) + ' حجز') : formatCurrency(val),
+                style: { fontSize: '12px', fontWeight: '800', colors: [textColor] }
             },
             legend: { show: false },
             tooltip: {
@@ -2849,9 +3159,13 @@
             });
     }
 
-    // Window resize handler for smooth curve adjustment
+    // Window resize handler for smooth curve & horizontal label adjustment
     window.addEventListener('resize', () => {
-        setTimeout(drawDecompCurves, 60);
+        setTimeout(() => {
+            drawDecompCurves();
+            alignHorizontalBarLabels('armyRegionDeepChart', 10);
+            alignHorizontalBarLabels('topUnitsChart', 10);
+        }, 120);
     });
 
     // Auto-fetch on DOM ready
